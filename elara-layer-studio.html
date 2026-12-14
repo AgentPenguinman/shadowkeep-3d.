@@ -58,7 +58,31 @@ function draw(now=performance.now()){
  if(!master&&!imported.size){ctx.fillStyle='#d9c49e';ctx.textAlign='center';ctx.font='16px system-ui';ctx.fillText('Import Elara master PNG',w/2,h/2);ctx.font='11px system-ui';ctx.fillText('Your character will appear here',w/2,h/2+25);}
 }
 function render(){draw();raf=requestAnimationFrame(render)}render();
-$('#masterFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f){setStatus('NO FILE SELECTED');return;}setStatus('READING '+f.name.toUpperCase());if(masterUrl){URL.revokeObjectURL(masterUrl);masterUrl=null;}const reader=new FileReader();reader.onerror=()=>setStatus('FILE READ FAILED · TRY SAVING THE PNG TO FILES FIRST');reader.onload=()=>{const im=new Image();im.onload=()=>{master=im;masterUrl=reader.result;const preview=$('#masterPreview');preview.onload=()=>setStatus('CHARACTER VISIBLE · '+im.naturalWidth+' × '+im.naturalHeight);preview.onerror=()=>setStatus('PREVIEW DISPLAY FAILED');preview.src=reader.result;preview.style.display='block';ctx.clearRect(0,0,canvas.width,canvas.height);draw();setStatus('IMAGE DECODED · DISPLAYING CHARACTER…');};im.onerror=()=>setStatus('IMAGE DECODE FAILED · '+f.type+' · '+Math.round(f.size/1024)+' KB');im.src=reader.result;};reader.readAsDataURL(f);});
+$('#masterFile').addEventListener('change',function(){
+ const f=this.files&&this.files[0];
+ if(!f){setStatus('NO FILE SELECTED');return;}
+ setStatus('FILE SELECTED · '+f.name+' · '+Math.round(f.size/1024)+' KB');
+ const reader=new FileReader();
+ reader.onerror=()=>setStatus('FILE READ ERROR · '+reader.error);
+ reader.onload=()=>{
+  const data=reader.result;
+  const im=new Image();
+  im.onload=()=>{
+   master=im;
+   const preview=$('#masterPreview');
+   preview.src=data;
+   preview.style.display='block';
+   preview.onload=()=>setStatus('CHARACTER VISIBLE · '+im.naturalWidth+' × '+im.naturalHeight);
+   preview.onerror=()=>setStatus('PREVIEW ELEMENT COULD NOT DISPLAY IMAGE');
+   preview.style.zIndex='2';
+   canvas.style.visibility='hidden';
+   setStatus('IMAGE DECODED · '+im.naturalWidth+' × '+im.naturalHeight+' · SHOWING PREVIEW');
+  };
+  im.onerror=()=>setStatus('IMAGE DECODE ERROR · FILE MAY BE DAMAGED OR UNSUPPORTED');
+  im.src=data;
+ };
+ reader.readAsDataURL(f);
+});
 $('#fit').onclick=()=>draw();$('#reset').onclick=()=>{for(const k in joints)joints[k]=0;renderJoints();setStatus(master?'MASTER READY · POSE RESET':'IMPORT MASTER PNG')};
 $('#play').onclick=()=>{playing=!playing;$('#play').textContent=playing?'Ⅱ Pause idle':'▶ Play idle';idle=playing};
 $('#expressions').innerHTML=expressions.map((x,i)=>'<button class="chip" data-expression="'+i+'">'+x+'</button>').join('');
