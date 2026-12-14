@@ -214,7 +214,7 @@ while(placedGrass<grassCount&&attempts<grassCount*12){attempts++;const x=Math.ra
 grassA.count=grassB.count=placedGrass;grassA.instanceMatrix.needsUpdate=true;grassB.instanceMatrix.needsUpdate=true;if(grassA.instanceColor)grassA.instanceColor.needsUpdate=true;if(grassB.instanceColor)grassB.instanceColor.needsUpdate=true;scene.add(grassA,grassB);
 const pebbleGeo=new THREE.DodecahedronGeometry(1,1),pebbleMat=mat(0x777d76,.94);
 const pebbleCount=isMobile?130:320,pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,pebbleCount);
-for(let i=0;i<pebbleCount;i++){let x,z,n=0;do{x=Math.random()*42-21;z=Math.random()*36-18;n++;}while(n<20&&(roadDistance(x,z)>1.1||pads.some(([px,pz])=>Math.hypot(px-x,pz-z)<1)));dummy.position.set(x,.025,z);dummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);const sc=.045+Math.random()*.11;dummy.scale.set(sc,sc*.45,sc*.8);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix);}scene.add(pebbles);
+for(let i=0;i<pebbleCount;i++){let x,z,n=0;do{x=Math.random()*42-21;z=Math.random()*36-18;n++;}while(n<20&&(roadDistance(x,z)<1.25||pads.some(([px,pz])=>Math.hypot(px-x,pz-z)<1)));dummy.position.set(x,.025,z);dummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);const sc=.045+Math.random()*.11;dummy.scale.set(sc,sc*.45,sc*.8);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix);}scene.add(pebbles);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let gold=220,hp=20,wave=0,kills=0,selectedType='archer',selectedTower=null,waveRunning=false,ended=false;
 const towers=[],enemies=[],projectiles=[];
