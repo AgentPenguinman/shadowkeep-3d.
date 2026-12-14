@@ -211,25 +211,27 @@ function removeTower(t){scene.remove(t.group);const i=towers.indexOf(t);if(i>=0)
 function makeEnemy(){
  const scale=1+(wave-1)*.12, tough=wave%4===0;
  const g=new THREE.Group();
+ const arms=[],legs=[];
+ let torso;
  const clothes=[0x8c5940,0x526b83,0x77704c,0x8a7770,0x6d805b,0x9a7445][(wave+enemies.length)%6];
  const skin=[0xc99570,0xe0b58f,0x9a684d,0xd6a27d][(wave+enemies.length)%4];
  const shirt=mat(tough?0x65514a:clothes),skinMat=mat(skin),leather=mat(0x59402e),hair=mat(0x49352b);
  // First-tier enemies are villagers: simple tunics, belts, faces, hair and moving limbs.
- const torso=new THREE.Mesh(new THREE.BoxGeometry(.62,.78,.34),shirt);torso.position.y=1.03;torso.castShadow=true;g.add(torso);
+ torso=new THREE.Mesh(new THREE.BoxGeometry(.62,.78,.34),shirt);torso.position.y=1.03;torso.castShadow=true;g.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.27,12,10),skinMat);head.position.y=1.62;head.castShadow=true;g.add(head);
  const cap=new THREE.Mesh(new THREE.SphereGeometry(.275,10,6,0,Math.PI*2,0,Math.PI/2),hair);cap.position.y=1.72;g.add(cap);
  const nose=new THREE.Mesh(new THREE.ConeGeometry(.07,.18,6),skinMat);nose.position.set(0,1.57,.27);nose.rotation.x=Math.PI/2;g.add(nose);
  const belt=new THREE.Mesh(new THREE.BoxGeometry(.66,.11,.37),leather);belt.position.y=.78;g.add(belt);
  for(const side of [-1,1]){
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.58,7),skinMat);arm.position.set(side*.39,1.05,0);arm.rotation.z=side*.18;arm.castShadow=true;g.add(arm);
-  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.62,7),mat(0x51483d));leg.position.set(side*.17,.31,0);leg.castShadow=true;g.add(leg);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.58,7),skinMat);arm.position.set(side*.39,1.05,0);arm.rotation.z=side*.18;arm.castShadow=true;g.add(arm);arms.push({mesh:arm,side,base:side*.18});
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.62,7),mat(0x51483d));leg.position.set(side*.17,.31,0);leg.castShadow=true;g.add(leg);legs.push({mesh:leg,side});
   const boot=new THREE.Mesh(new THREE.BoxGeometry(.2,.12,.3),leather);boot.position.set(side*.17,.04,.07);g.add(boot);
  }
  if(tough){const vest=new THREE.Mesh(new THREE.BoxGeometry(.7,.48,.39),mat(0x78634c));vest.position.set(0,1.1,-.02);g.add(vest);const hood=new THREE.Mesh(new THREE.ConeGeometry(.32,.3,8),mat(0x4a403a));hood.position.y=1.88;g.add(hood);}
  const start=path[0];g.position.set(start[0],0,start[1]);scene.add(g);
  const max=(tough?115:48)*scale;
  const barCanvas=document.createElement('canvas');barCanvas.width=128;barCanvas.height=18;const barCtx=barCanvas.getContext('2d');const barTexture=new THREE.CanvasTexture(barCanvas);const bar=new THREE.Sprite(new THREE.SpriteMaterial({map:barTexture,transparent:true,depthTest:false}));bar.scale.set(1.25,.18,1);bar.position.set(0,2.05,0);g.add(bar);
- const enemy={group:g,segment:0,progress:0,hp:max,max,speed:(tough?1.45:1.9)*(1+(wave-1)*.025),reward:tough?22:10,slow:0,tough,barCanvas,barCtx,barTexture,bar};drawHealthBar(enemy);enemies.push(enemy);
+ const enemy={group:g,segment:0,progress:0,hp:max,max,speed:(tough?1.45:1.9)*(1+(wave-1)*.025),reward:tough?22:10,slow:0,tough,barCanvas,barCtx,barTexture,bar,arms,legs,torso,gait:Math.random()*Math.PI*2};drawHealthBar(enemy);enemies.push(enemy);
 }
 const impactEffects=[];
 function projectile(from,target,damage,type){
@@ -324,8 +326,16 @@ function animate(){
    const a=path[e.segment],b=path[e.segment+1],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
    const remaining=(1-e.progress)*len,step=Math.min(move,remaining);e.progress+=step/len;move-=step;
    e.group.position.set(a[0]+dx*e.progress,0,a[1]+dz*e.progress);
+   e.group.rotation.y=Math.atan2(dx,dz);
    if(e.progress>=.999){e.segment++;e.progress=0}
   }
+  const gaitSpeed=e.speed*(e.slow>0?.48:1);
+  e.gait+=dt*gaitSpeed*5.2;
+  const stride=Math.sin(e.gait),lift=Math.max(0,Math.cos(e.gait))*.07;
+  for(const limb of e.legs)limb.mesh.rotation.x=stride*limb.side*.62;
+  for(const limb of e.arms)limb.mesh.rotation.x=-stride*limb.side*.48;
+  e.torso.position.y=1.03+Math.abs(stride)*.035+lift*.25;
+  e.group.position.y=lift;
   if(e.segment>=path.length-1){scene.remove(e.group);enemies.splice(enemies.indexOf(e),1);hp--;updateUI();if(hp<=0){ended=true;waveRunning=false;document.getElementById('message').textContent='The keep has fallen. Refresh to try again.';document.getElementById('waveBtn').textContent='Defeat';toast('THE KEEP HAS FALLEN')}}
  }
  // Towers acquire targets
