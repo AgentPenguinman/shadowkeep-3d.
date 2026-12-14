@@ -152,6 +152,14 @@ scene.add(new THREE.HemisphereLight(0xc9e2f0,0x394334,2.7));
 const moon=new THREE.DirectionalLight(0xffe5c2,3.2); moon.position.set(-8,22,10); moon.castShadow=!isMobile; moon.shadow.mapSize.set(isMobile?512:1536,isMobile?512:1536); moon.shadow.camera.left=-26; moon.shadow.camera.right=26; moon.shadow.camera.top=24; moon.shadow.camera.bottom=-24; moon.shadow.bias=-.00025; moon.shadow.normalBias=.025; scene.add(moon);
 const fillLight=new THREE.DirectionalLight(0x8ab8d0,1.15); fillLight.position.set(12,10,-10); scene.add(fillLight);
 scene.add(new THREE.AmbientLight(0x8ba4a0,.42));
+// Cinematic moonlight and a soft celestial focal point beyond the forest.
+const moonDisc=new THREE.Mesh(new THREE.SphereGeometry(2.15,24,18),new THREE.MeshBasicMaterial({color:0xd9e4e0}));
+moonDisc.position.set(-24,18,-30);scene.add(moonDisc);
+const moonHalo=new THREE.Mesh(new THREE.SphereGeometry(2.8,20,16),new THREE.MeshBasicMaterial({color:0x9fc4d4,transparent:true,opacity:.075,depthWrite:false}));
+moonHalo.position.copy(moonDisc.position);scene.add(moonHalo);
+const moonGlow=new THREE.PointLight(0x9fc4e8,isMobile?1.1:1.8,48);moonGlow.position.copy(moonDisc.position);scene.add(moonGlow);
+const starMat=new THREE.MeshBasicMaterial({color:0xc9d9df,transparent:true,opacity:.72});
+for(let i=0;i<(isMobile?28:64);i++){const star=new THREE.Mesh(new THREE.SphereGeometry(.035+(i%3)*.018,5,4),starMat);star.position.set(-29+(i*13.73%58),10+(i*7.19%18),-34-(i%7)*.8);scene.add(star);}
 const mat=(color,roughness=.85,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
 const grass=mat(0x405b45), roadMat=mat(0x71695c), stone=mat(0x858b8d), darkStone=mat(0x46535a), goldMat=mat(0xd9b66e,.4,.5);
 const roadTex=canvasTexture((c,w,h)=>{c.fillStyle="#71695c";c.fillRect(0,0,w,h);for(let i=0;i<1800;i++){const n=(Math.random()*65)|0;c.fillStyle="rgba("+n+","+n+","+n+",.24)";c.fillRect(Math.random()*w,Math.random()*h,4+Math.random()*34,3+Math.random()*20);}},512,256);roadTex.repeat.set(2,1);roadMat.map=roadTex;roadMat.roughness=.96;
@@ -294,11 +302,19 @@ function makeTower(type,x,z){
   }
   muzzle=new THREE.Object3D();muzzle.position.set(0,.62,.55);pivot.add(muzzle);
  }
+ // Fine inlaid rune stones and a faction pennant give each tower a finished identity.
+ for(let k=0;k<(isMobile?4:8);k++){const a=k*Math.PI/(isMobile?2:4);const runeStone=part(g,new THREE.OctahedronGeometry(.075,0),glow,Math.cos(a)*.76,.47,Math.sin(a)*.76,0,a,Math.PI/4);runeStone.scale.set(.8,1.25,.45);}
+ const bannerPole=part(g,new THREE.CylinderGeometry(.025,.035,1.05,6),gold,.73,2.78,-.22);
+ const bannerShape=new THREE.Shape();bannerShape.moveTo(0,0);bannerShape.lineTo(.48,-.08);bannerShape.lineTo(.39,-.35);bannerShape.lineTo(.48,-.62);bannerShape.lineTo(0,-.55);bannerShape.closePath();
+ const bannerGeo=new THREE.ShapeGeometry(bannerShape);
+ const bannerMat=new THREE.MeshStandardMaterial({color:d.color,roughness:.72,metalness:.08,side:THREE.DoubleSide,emissive:d.color,emissiveIntensity:.12});
+ const banner=new THREE.Mesh(bannerGeo,bannerMat);banner.position.set(.75,3.25,-.2);banner.castShadow=!isMobile;g.add(banner);
+ const bannerTrim=part(g,new THREE.BoxGeometry(.5,.035,.035),gold,.99,3.23,-.18);
  const footRing=part(g,new THREE.TorusGeometry(.78,.035,8,48),gold,0,.1,0,Math.PI/2);
  const runeOrbit=part(g,new THREE.TorusGeometry(.36,.018,6,36),glow,0,1.45,0,Math.PI/2);
  const rangeRing=new THREE.Mesh(new THREE.TorusGeometry(d.range,.035,6,56),new THREE.MeshBasicMaterial({color:0xf6dfaa,transparent:true,opacity:.42}));rangeRing.rotation.x=Math.PI/2;rangeRing.position.y=.08;rangeRing.visible=false;g.add(rangeRing);
  const flash=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:d.shot,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));flash.visible=false;flash.position.copy(muzzle.position);pivot.add(flash);
- const t={type,x,z,level:1,cool:Math.random()*.3,group:g,ring:rangeRing,baseCost:d.cost,pivot,muzzle,flash,recoil:0,flashTimer:0,core,rune,footRing,runeOrbit};
+ const t={type,x,z,level:1,cool:Math.random()*.3,group:g,ring:rangeRing,baseCost:d.cost,pivot,muzzle,flash,recoil:0,flashTimer:0,core,rune,footRing,runeOrbit,banner,bannerTrim};
  towers.push(t);return t;
 }
 function removeTower(t){scene.remove(t.group);const i=towers.indexOf(t);if(i>=0)towers.splice(i,1);selectedTower=null;updateUI()}
@@ -314,6 +330,10 @@ function makeEnemy(){
   add(g,new THREE.CapsuleGeometry(.31,.55,3,6),bodyMat,0,1.08,0);
   const chest=add(g,new THREE.SphereGeometry(.31,9,7),bodyMat,0,1.3,0);chest.scale.set(1,.8,.8);
   const head=add(g,new THREE.SphereGeometry(.24,10,8),skinMat,0,1.78,0);
+  const scarf=add(g,new THREE.BoxGeometry(.48,.13,.22),trimMat,0,1.49,.13);scarf.rotation.z=variant%2?.12:-.12;
+  const belt=add(g,new THREE.TorusGeometry(.28,.035,5,12),new THREE.MeshLambertMaterial({color:0x3b2a20}),0,.91,0);belt.rotation.x=Math.PI/2;
+  if(variant===0||variant===4){add(g,new THREE.CylinderGeometry(.3,.28,.08,10),trimMat,0,2.02,0);add(g,new THREE.CylinderGeometry(.19,.22,.18,8),trimMat,0,2.13,0);}
+  if(variant===2||variant===5){const pack=add(g,new THREE.BoxGeometry(.38,.48,.2),new THREE.MeshLambertMaterial({color:0x55402e}),0,1.12,-.27);}
   add(g,new THREE.ConeGeometry(.27,.3,7),trimMat,0,2.04,0);
   for(const side of [-1,1]){
    const arm=new THREE.Group();arm.position.set(side*.34,1.35,0);g.add(arm);
@@ -618,6 +638,8 @@ function animate(){
   t.rune.rotation.z+=dt*1.4;
   t.runeOrbit.rotation.y+=dt*.9;
   t.footRing.rotation.z+=dt*.12;
+  t.banner.rotation.z=Math.sin(clock.elapsedTime*1.6+t.x*.3)*.035;
+  t.bannerTrim.rotation.z=t.banner.rotation.z;
  }
  for(const p of [...projectiles]){
   if(!enemies.includes(p.target)){scene.remove(p.mesh);projectiles.splice(projectiles.indexOf(p),1);continue}
