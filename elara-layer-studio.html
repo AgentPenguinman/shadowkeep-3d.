@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090b12"><title>Elara — 2D Layer Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090b12;color:#f4eee4;font:14px system-ui,-apple-system,sans-serif;min-height:100vh}.top{padding:18px 18px 10px;color:#e8c78c;letter-spacing:.18em;font-size:11px}.sub{color:#aaa8b3;letter-spacing:0;font-size:12px;margin-top:7px}.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:12px;max-width:900px;margin:auto}.preview{height:min(62vh,650px);min-height:340px;border:1px solid #5a4934;border-radius:18px;background:radial-gradient(ellipse,#242536,#0b0d15 70%);display:grid;place-items:center;overflow:hidden;position:relative}canvas{width:100%;height:100%;object-fit:contain}.status{position:absolute;bottom:12px;left:12px;color:#dfc99e;font-size:10px;letter-spacing:.1em;background:#090b12bb;padding:8px 10px;border-radius:20px}.panel{border:1px solid #38303a;background:#151722;border-radius:16px;padding:14px}.panel h2{font:22px Georgia,serif;margin:0 0 6px}.note{font-size:12px;line-height:1.5;color:#aaa8b3;margin:0 0 12px}.layers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.layer{background:#202231;border:1px solid #39394a;border-radius:10px;padding:10px}.layer label{display:block;font-size:11px;color:#e9d6b7;margin-bottom:7px}.layer input{width:100%;font-size:10px;color:#aaa}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.btn{border:1px solid #80633f;background:#302719;color:#f6e5c8;border-radius:10px;padding:10px 13px;font-size:11px}.btn:active{opacity:.7}.foot{color:#858391;font-size:11px;line-height:1.5;margin-top:10px}@media(min-width:760px){.layout{grid-template-columns:1fr 1fr;align-items:start}.preview{height:75vh}}
+</style></head><body>
+<header class="top">VANGUARD / ELARA VOSS<div class="sub">2D LAYER ASSEMBLY STUDIO · FIRST RIG PASS</div></header>
+<main class="layout"><section class="preview"><canvas id="view" width="1200" height="1600"></canvas><div class="status" id="status">AWAITING LAYER ARTWORK</div></section>
+<section class="panel"><h2>Assemble Elara</h2><p class="note">Choose transparent PNG layers from your device. For clean alignment, every layer should use the same canvas dimensions and the same character position. Nothing is uploaded automatically.</p>
+<div class="layers" id="layers"></div>
+<div class="controls"><button class="btn" id="idle">Idle motion: on</button><button class="btn" id="blink">Blink</button><button class="btn" id="smile">Smile preview</button><button class="btn" id="neutral">Neutral</button><button class="btn" id="clear">Clear layers</button></div>
+<p class="foot">Layer order: rear hair → body → face → eyes → mouth → jacket/armor foreground → front hair. The motion preview adds subtle breathing and hair sway once the artwork is loaded. This is an assembly tool; it does not split a flattened image into real layers.</p></section></main>
+<script type="module">
+const definitions=[
+ ['rearHair','Rear hair / back strands'],['body','Body and uniform base'],['face','Face base'],['eyesOpen','Eyes open'],['eyesClosed','Eyes closed'],['mouthNeutral','Neutral mouth'],['mouthSmile','Smile mouth'],['armorFront','Front armor / jacket'],['frontHair','Front hair / bangs']
+];
+const canvas=document.querySelector('#view'),ctx=canvas.getContext('2d'),status=document.querySelector('#status'),layers=new Map();
+const container=document.querySelector('#layers');
+for(const [key,label] of definitions){const wrap=document.createElement('div');wrap.className='layer';const l=document.createElement('label');l.textContent=label;const input=document.createElement('input');input.type='file';input.accept='image/png,image/webp';input.addEventListener('change',()=>{const file=input.files?.[0];if(!file)return;const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{layers.set(key,{img,url});updateStatus();};img.onerror=()=>{status.textContent='COULD NOT LOAD '+label.toUpperCase()};img.src=url;});wrap.append(l,input);container.append(wrap)}
+let idle=true,blinkUntil=0,smiling=false,start=performance.now();
+function updateStatus(){status.textContent=layers.size+' / '+definitions.length+' LAYERS LOADED';}
+function draw(now){const w=canvas.width,h=canvas.height,t=(now-start)/1000;ctx.clearRect(0,0,w,h);const breath=idle?Math.sin(t*1.7)*3:0,sway=idle?Math.sin(t*1.25)*.012:0;
+const order=['rearHair','body','face','eyesOpen','eyesClosed','mouthNeutral','mouthSmile','armorFront','frontHair'];
+for(const key of order){const item=layers.get(key);if(!item)continue;
+if(key==='eyesOpen'&&now<blinkUntil)continue;if(key==='eyesClosed'&&now>=blinkUntil)continue;
+if(key==='mouthNeutral'&&smiling)continue;if(key==='mouthSmile'&&!smiling)continue;
+ctx.save();if(key==='body')ctx.translate(0,breath);if(key==='rearHair'||key==='frontHair'){ctx.translate(w/2,h/2);ctx.rotate(sway);ctx.translate(-w/2,-h/2)}
+ctx.drawImage(item.img,0,0,w,h);ctx.restore();}
+requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+document.querySelector('#idle').onclick=e=>{idle=!idle;e.target.textContent='Idle motion: '+(idle?'on':'off')};
+document.querySelector('#blink').onclick=()=>{blinkUntil=performance.now()+180};
+document.querySelector('#smile').onclick=()=>{smiling=true};
+document.querySelector('#neutral').onclick=()=>{smiling=false};
+document.querySelector('#clear').onclick=()=>{for(const v of layers.values())URL.revokeObjectURL(v.url);layers.clear();document.querySelectorAll('input[type=file]').forEach(i=>i.value='');updateStatus()};
+addEventListener('resize',()=>{});
+</script></body></html>
