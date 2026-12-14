@@ -97,16 +97,20 @@ $('#playTimeline').onclick=()=>{if(!keys.length){setStatus('ADD AT LEAST ONE KEY
 $('#export').onclick=()=>{const data={character:'Elara Voss',duration, keyframes:keys, note:'Joint parameters only; separate cutout artwork is required for limb deformation.'};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='elara-animation.json';a.click();URL.revokeObjectURL(url)};
 buildLayers();renderJoints();updateTimeline();
 
-// Automatically load the master PNG committed at the repository root.
-const publishedMaster = new Image();
-publishedMaster.onload = () => {
-  master = publishedMaster;
-  $('#masterPreview').style.display='none';
-  canvas.style.visibility='visible';
-  draw();
-  setStatus('MASTER LOADED FROM REPOSITORY · '+master.naturalWidth+' × '+master.naturalHeight);
+// Display the repository master directly in the preview. This avoids
+// depending on canvas drawing just to make the character visible.
+const publishedMasterUrl = new URL('./elara_master.png', window.location.href).href;
+const publishedPreview = $('#masterPreview');
+publishedPreview.onload = () => {
+  publishedPreview.style.display='block';
+  canvas.style.display='none';
+  setStatus('ELARA DISPLAYED · '+publishedPreview.naturalWidth+' × '+publishedPreview.naturalHeight);
 };
-publishedMaster.onerror = () => setStatus('REPOSITORY MASTER NOT FOUND · USE CHOOSE MASTER PNG');
-publishedMaster.src = new URL('./elara_master.png', window.location.href).href;
+publishedPreview.onerror = () => {
+  publishedPreview.style.display='none';
+  canvas.style.display='block';
+  setStatus('REPOSITORY MASTER FAILED TO DISPLAY · USE CHOOSE MASTER PNG');
+};
+publishedPreview.src = publishedMasterUrl;
 </script>
 </body></html>
