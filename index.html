@@ -168,22 +168,7 @@ const roadTex=canvasTexture((c,w,h)=>{c.fillStyle="#71695c";c.fillRect(0,0,w,h);
 function canvasTexture(draw,w=512,h=512){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");draw(x,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(renderer.capabilities.getMaxAnisotropy(),8);return t;}
 const groundTex=canvasTexture((c,w,h)=>{c.fillStyle="#405b45";c.fillRect(0,0,w,h);for(let i=0;i<9500;i++){const v=35+Math.random()*48;c.fillStyle="rgba("+Math.floor(v*.55)+","+Math.floor(v)+","+Math.floor(v*.55)+","+(.08+Math.random()*.18)+")";c.fillRect(Math.random()*w,Math.random()*h,1+Math.random()*3,1+Math.random()*3);}},512,512);groundTex.repeat.set(5,4);grass.map=groundTex;grass.roughness=1;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(44,38,1,1),grass); ground.rotation.x=-Math.PI/2; ground.position.y=-.15; ground.receiveShadow=true; scene.add(ground);
-// Dense, instanced ground dressing: thousands of fine grass blades and weathered stones,
-// with only a handful of draw calls so the richer scene remains phone-friendly.
-const foliageBlade=new THREE.PlaneGeometry(.075,.34);
-foliageBlade.translate(0,.17,0);
-const foliageMat=new THREE.MeshStandardMaterial({color:0x91a66a,roughness:1,side:THREE.DoubleSide});
-const grassCount=isMobile?850:2100;
-const grassA=new THREE.InstancedMesh(foliageBlade,foliageMat,grassCount);
-const grassB=new THREE.InstancedMesh(foliageBlade,foliageMat,grassCount);
-const dummy=new THREE.Object3D(),grassColors=[new THREE.Color(0x637d4c),new THREE.Color(0x8b9a5d),new THREE.Color(0x526d48),new THREE.Color(0xa0a56b)];
-function roadDistance(px,pz){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz)));best=Math.min(best,Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t));}return best;}
-let placedGrass=0,attempts=0;
-while(placedGrass<grassCount&&attempts<grassCount*12){attempts++;const x=Math.random()*42-21,z=Math.random()*36-18;if(roadDistance(x,z)<1.42||pads.some(([px,pz])=>Math.hypot(px-x,pz-z)<.92))continue;const h=.62+Math.random()*.95,scale=.65+Math.random()*.9;dummy.position.set(x,.005,z);dummy.rotation.set(0,Math.random()*Math.PI,0);dummy.scale.set(scale,h*scale,scale);dummy.updateMatrix();grassA.setMatrixAt(placedGrass,dummy.matrix);dummy.rotation.y+=Math.PI/2;dummy.updateMatrix();grassB.setMatrixAt(placedGrass,dummy.matrix);const c=grassColors[(Math.random()*grassColors.length)|0];grassA.setColorAt(placedGrass,c);grassB.setColorAt(placedGrass,c);placedGrass++;}
-grassA.count=grassB.count=placedGrass;grassA.instanceMatrix.needsUpdate=true;grassB.instanceMatrix.needsUpdate=true;if(grassA.instanceColor)grassA.instanceColor.needsUpdate=true;if(grassB.instanceColor)grassB.instanceColor.needsUpdate=true;scene.add(grassA,grassB);
-const pebbleGeo=new THREE.DodecahedronGeometry(1,1),pebbleMat=mat(0x777d76,.94);
-const pebbleCount=isMobile?130:320,pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,pebbleCount);
-for(let i=0;i<pebbleCount;i++){let x,z,n=0;do{x=Math.random()*42-21;z=Math.random()*36-18;n++;}while(n<20&&(roadDistance(x,z)>1.1||pads.some(([px,pz])=>Math.hypot(px-x,pz-z)<1)));dummy.position.set(x,.025,z);dummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);const sc=.045+Math.random()*.11;dummy.scale.set(sc,sc*.45,sc*.8);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix);}scene.add(pebbles);
+
 const path=[[-19,-8],[-12,-8],[-12,1],[-5,1],[-5,-6],[3,-6],[3,5],[11,5],[11,-1],[19,-1]];
 // road segments
 for(let i=0;i<path.length-1;i++){
@@ -214,6 +199,22 @@ const pads=[[-16,-5],[-9,-5],[-15,-11],[-9,4],[-8,-2],[-2,4],[-2,-9],[1,-2],[6,-
 const padMeshes=[];
 const padMat=mat(0x8b7652,.65,.15);
 pads.forEach(([x,z],i)=>{const p=cylinder(x,.12,z,.78,.78,.24,padMat,8);p.userData={kind:'pad',index:i};padMeshes.push(p);cylinder(x,.26,z,.52,.52,.05,goldMat,8)});
+// Dense, instanced ground dressing: thousands of fine grass blades and weathered stones,
+// with only a handful of draw calls so the richer scene remains phone-friendly.
+const foliageBlade=new THREE.PlaneGeometry(.075,.34);
+foliageBlade.translate(0,.17,0);
+const foliageMat=new THREE.MeshStandardMaterial({color:0x91a66a,roughness:1,side:THREE.DoubleSide});
+const grassCount=isMobile?850:2100;
+const grassA=new THREE.InstancedMesh(foliageBlade,foliageMat,grassCount);
+const grassB=new THREE.InstancedMesh(foliageBlade,foliageMat,grassCount);
+const dummy=new THREE.Object3D(),grassColors=[new THREE.Color(0x637d4c),new THREE.Color(0x8b9a5d),new THREE.Color(0x526d48),new THREE.Color(0xa0a56b)];
+function roadDistance(px,pz){let best=999;for(let i=0;i<path.length-1;i++){const a=path[i],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((px-a[0])*dx+(pz-a[1])*dz)/(dx*dx+dz*dz)));best=Math.min(best,Math.hypot(px-a[0]-dx*t,pz-a[1]-dz*t));}return best;}
+let placedGrass=0,attempts=0;
+while(placedGrass<grassCount&&attempts<grassCount*12){attempts++;const x=Math.random()*42-21,z=Math.random()*36-18;if(roadDistance(x,z)<1.42||pads.some(([px,pz])=>Math.hypot(px-x,pz-z)<.92))continue;const h=.62+Math.random()*.95,scale=.65+Math.random()*.9;dummy.position.set(x,.005,z);dummy.rotation.set(0,Math.random()*Math.PI,0);dummy.scale.set(scale,h*scale,scale);dummy.updateMatrix();grassA.setMatrixAt(placedGrass,dummy.matrix);dummy.rotation.y+=Math.PI/2;dummy.updateMatrix();grassB.setMatrixAt(placedGrass,dummy.matrix);const c=grassColors[(Math.random()*grassColors.length)|0];grassA.setColorAt(placedGrass,c);grassB.setColorAt(placedGrass,c);placedGrass++;}
+grassA.count=grassB.count=placedGrass;grassA.instanceMatrix.needsUpdate=true;grassB.instanceMatrix.needsUpdate=true;if(grassA.instanceColor)grassA.instanceColor.needsUpdate=true;if(grassB.instanceColor)grassB.instanceColor.needsUpdate=true;scene.add(grassA,grassB);
+const pebbleGeo=new THREE.DodecahedronGeometry(1,1),pebbleMat=mat(0x777d76,.94);
+const pebbleCount=isMobile?130:320,pebbles=new THREE.InstancedMesh(pebbleGeo,pebbleMat,pebbleCount);
+for(let i=0;i<pebbleCount;i++){let x,z,n=0;do{x=Math.random()*42-21;z=Math.random()*36-18;n++;}while(n<20&&(roadDistance(x,z)>1.1||pads.some(([px,pz])=>Math.hypot(px-x,pz-z)<1)));dummy.position.set(x,.025,z);dummy.rotation.set(Math.random()*2,Math.random()*Math.PI,Math.random()*2);const sc=.045+Math.random()*.11;dummy.scale.set(sc,sc*.45,sc*.8);dummy.updateMatrix();pebbles.setMatrixAt(i,dummy.matrix);}scene.add(pebbles);
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 let gold=220,hp=20,wave=0,kills=0,selectedType='archer',selectedTower=null,waveRunning=false,ended=false;
 const towers=[],enemies=[],projectiles=[];
