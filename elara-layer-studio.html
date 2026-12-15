@@ -113,4 +113,36 @@ publishedPreview.onerror = () => {
 };
 publishedPreview.src = publishedMasterUrl;
 </script>
+
+<!-- Independent fallback loader: runs even if an earlier studio feature script errors. -->
+<script>
+(function () {
+  function loadElaraMaster() {
+    var preview = document.getElementById('masterPreview');
+    var status = document.getElementById('status');
+    var canvas = document.getElementById('view');
+    if (!preview || !status) return;
+    status.textContent = 'STATUS: LOADING ELARA FROM REPOSITORY…';
+    preview.onload = function () {
+      preview.style.display = 'block';
+      if (canvas) canvas.style.display = 'none';
+      status.textContent = 'ELARA DISPLAYED · ' + preview.naturalWidth + ' × ' + preview.naturalHeight;
+    };
+    preview.onerror = function () {
+      preview.style.display = 'none';
+      if (canvas) canvas.style.display = 'block';
+      status.textContent = 'AUTO-LOAD FAILED · ' + preview.src;
+    };
+    var imageUrl = new URL('./elara_master.png', window.location.href);
+    imageUrl.searchParams.set('studio_reload', '1');
+    preview.src = imageUrl.href;
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadElaraMaster);
+  } else {
+    loadElaraMaster();
+  }
+})();
+</script>
+
 </body></html>
