@@ -53,7 +53,7 @@ function draw(now=performance.now()){
  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
  if(master){const scale=Math.min(w/master.naturalWidth,h/master.naturalHeight)*.94,ww=master.naturalWidth*scale,hh=master.naturalHeight*scale;const bob=idle&&playing?Math.sin(now*.0017)*3:0;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate((w-ww)/2,(h-hh)/2+bob);ctx.drawImage(master,0,0,ww,hh);ctx.restore();}
  const ordered=layerDefs.map(d=>d[0]).filter(k=>imported.has(k));
- for(const k of ordered){const item=imported.get(k);if(!item.visible)continue;ctx.drawImage(item.img,0,0,w,h);}
+ for(const k of ordered){const item=imported.get(k);if(!item.visible)continue;if(master){ctx.drawImage(item.img,(w-ww)/2,(h-hh)/2+bob,ww,hh)}else{ctx.drawImage(item.img,0,0,w,h)}}
  if(portrait){const maxW=w*.45,maxH=h*.45,s=Math.min(maxW/portrait.width,maxH/portrait.height),pw=portrait.width*s,ph=portrait.height*s;ctx.drawImage(portrait,(w-pw)/2,(h-ph)/2,pw,ph);}
  if(!master&&!imported.size){ctx.fillStyle='#d9c49e';ctx.textAlign='center';ctx.font='16px system-ui';ctx.fillText('Import Elara master PNG',w/2,h/2);ctx.font='11px system-ui';ctx.fillText('Your character will appear here',w/2,h/2+25);}
 }
@@ -69,6 +69,7 @@ $('#masterFile').addEventListener('change',function(){
   im.onload=()=>{
    master=im;
    $('#masterPreview').style.display='none';
+   canvas.style.display='block';
    canvas.style.visibility='visible';
    draw();
    setStatus('CHARACTER DISPLAYED · '+im.naturalWidth+' × '+im.naturalHeight);
@@ -102,9 +103,11 @@ buildLayers();renderJoints();updateTimeline();
 const publishedMasterUrl = new URL('./elara_master.png', window.location.href).href;
 const publishedPreview = $('#masterPreview');
 publishedPreview.onload = () => {
-  publishedPreview.style.display='block';
-  canvas.style.display='none';
-  setStatus('ELARA DISPLAYED · '+publishedPreview.naturalWidth+' × '+publishedPreview.naturalHeight);
+  master = publishedPreview;
+  publishedPreview.style.display='none';
+  canvas.style.display='block';
+  draw();
+  setStatus('ELARA DISPLAYED · '+publishedPreview.naturalWidth+' × '+publishedPreview.naturalHeight+' · LAYER COMPOSITOR READY');
 };
 publishedPreview.onerror = () => {
   publishedPreview.style.display='none';
@@ -124,9 +127,11 @@ publishedPreview.src = publishedMasterUrl;
     if (!preview || !status) return;
     status.textContent = 'STATUS: LOADING ELARA FROM REPOSITORY…';
     preview.onload = function () {
-      preview.style.display = 'block';
-      if (canvas) canvas.style.display = 'none';
-      status.textContent = 'ELARA DISPLAYED · ' + preview.naturalWidth + ' × ' + preview.naturalHeight;
+      master = preview;
+      preview.style.display = 'none';
+      if (canvas) canvas.style.display = 'block';
+      if (typeof draw === 'function') draw();
+      status.textContent = 'ELARA DISPLAYED · ' + preview.naturalWidth + ' × ' + preview.naturalHeight + ' · LAYER COMPOSITOR READY';
     };
     preview.onerror = function () {
       preview.style.display = 'none';
