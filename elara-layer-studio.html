@@ -51,7 +51,7 @@ const expressions=['Aloof','Serene','Playful','Joyful','Embarrassed','Pouty','Co
 function setStatus(s){$('#status').textContent=s}
 function draw(now=performance.now()){
  const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
- if(master){const scale=Math.min(w/master.naturalWidth,h/master.naturalHeight)*.94,ww=master.naturalWidth*scale,hh=master.naturalHeight*scale;const bob=idle&&playing?Math.sin(now*.0017)*3:0;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate((w-ww)/2,(h-hh)/2+bob);ctx.drawImage(master,0,0,ww,hh);ctx.restore();}
+ let ww=w,hh=h,bob=0; if(master){const scale=Math.min(w/master.naturalWidth,h/master.naturalHeight)*.94;ww=master.naturalWidth*scale;hh=master.naturalHeight*scale;bob=idle&&playing?Math.sin(now*.0017)*3:0;ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.translate((w-ww)/2,(h-hh)/2+bob);ctx.drawImage(master,0,0,ww,hh);ctx.restore();}
  const ordered=layerDefs.map(d=>d[0]).filter(k=>imported.has(k));
  for(const k of ordered){const item=imported.get(k);if(!item.visible)continue;if(master){ctx.drawImage(item.img,(w-ww)/2,(h-hh)/2+bob,ww,hh)}else{ctx.drawImage(item.img,0,0,w,h)}}
  if(portrait){const maxW=w*.45,maxH=h*.45,s=Math.min(maxW/portrait.width,maxH/portrait.height),pw=portrait.width*s,ph=portrait.height*s;ctx.drawImage(portrait,(w-pw)/2,(h-ph)/2,pw,ph);}
