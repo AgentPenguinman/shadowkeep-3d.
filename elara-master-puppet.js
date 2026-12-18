@@ -1,81 +1,97 @@
 /**
- * Elara Voss — master-image 2D puppet prototype.
+ * Elara Voss — master-image weighted 2D puppet.
  *
- * Uses the approved full-body illustration as a single textured mesh. This
- * provides conservative, continuous deformation for preview/idle motion while
- * preserving the master artwork. It is NOT a substitute for separately
- * painted occlusion layers; large rotations are intentionally avoided.
+ * This is a conservative full-image fallback rig. It provides articulated
+ * influence zones, but does not create missing hidden pixels or independently
+ * movable artwork planes. Keep motion subtle until clean occlusion layers exist.
  */
 import { ElaraMeshRig } from './elara-mesh-rig.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
-  return t * t * (3 - 2 * t);
-};
 const bell = (x, center, radius) => Math.exp(-Math.pow((x - center) / radius, 2));
+const band = (y, top, bottom, feather = 70) =>
+  clamp((y - top + feather) / feather, 0, 1) *
+  clamp((bottom + feather - y) / feather, 0, 1);
 
 export function createElaraMasterPuppet(image, ctx) {
   const bones = [
     { name: 'root', pivot: { x: 512, y: 770 }, parent: null },
-    { name: 'pelvis', pivot: { x: 512, y: 770 }, parent: 0 },
-    { name: 'spine', pivot: { x: 512, y: 640 }, parent: 1 },
-    { name: 'chest', pivot: { x: 512, y: 480 }, parent: 2 },
-    { name: 'neck', pivot: { x: 520, y: 335 }, parent: 3 },
-    { name: 'head', pivot: { x: 520, y: 235 }, parent: 4 },
-    { name: 'hair-left', pivot: { x: 420, y: 220 }, parent: 5 },
-    { name: 'hair-right', pivot: { x: 620, y: 220 }, parent: 5 },
-    { name: 'arm-left', pivot: { x: 360, y: 470 }, parent: 3 },
-    { name: 'arm-right', pivot: { x: 675, y: 470 }, parent: 3 },
-    { name: 'leg-left', pivot: { x: 440, y: 900 }, parent: 1 },
-    { name: 'leg-right', pivot: { x: 585, y: 900 }, parent: 1 }
+    { name: 'pelvis', pivot: { x: 512, y: 790 }, parent: 0 },
+    { name: 'spine', pivot: { x: 512, y: 650 }, parent: 1 },
+    { name: 'chest', pivot: { x: 512, y: 475 }, parent: 2 },
+    { name: 'neck', pivot: { x: 515, y: 330 }, parent: 3 },
+    { name: 'head', pivot: { x: 520, y: 205 }, parent: 4 },
+    { name: 'hair-left', pivot: { x: 425, y: 235 }, parent: 5 },
+    { name: 'hair-right', pivot: { x: 625, y: 235 }, parent: 5 },
+    { name: 'arm-left-upper', pivot: { x: 355, y: 465 }, parent: 3 },
+    { name: 'arm-left-forearm', pivot: { x: 285, y: 615 }, parent: 8 },
+    { name: 'arm-right-upper', pivot: { x: 685, y: 465 }, parent: 3 },
+    { name: 'arm-right-forearm', pivot: { x: 745, y: 625 }, parent: 10 },
+    { name: 'leg-left-thigh', pivot: { x: 440, y: 875 }, parent: 1 },
+    { name: 'leg-left-shin', pivot: { x: 425, y: 1190 }, parent: 12 },
+    { name: 'leg-right-thigh', pivot: { x: 585, y: 875 }, parent: 1 },
+    { name: 'leg-right-shin', pivot: { x: 605, y: 1190 }, parent: 14 }
   ];
 
   const grid = ElaraMeshRig.grid({
-    width: 1024, height: 1536, columns: 20, rows: 30,
+    width: 1024, height: 1536, columns: 24, rows: 36,
     weightsAt: p => {
-      const head = bell(p.y, 205, 150) * bell(p.x, 520, 220);
-      const hairL = bell(p.y, 420, 280) * bell(p.x, 260, 190);
-      const hairR = bell(p.y, 420, 280) * bell(p.x, 760, 190);
-      const armsL = bell(p.x, 345, 105) * bell(p.y, 560, 260);
-      const armsR = bell(p.x, 680, 105) * bell(p.y, 560, 260);
-      const legsL = bell(p.x, 425, 115) * smooth(760, 1040, p.y);
-      const legsR = bell(p.x, 600, 115) * smooth(760, 1040, p.y);
-      const chest = bell(p.y, 510, 220) * bell(p.x, 520, 245);
-      const pelvis = bell(p.y, 780, 210) * bell(p.x, 520, 240);
-      const spine = bell(p.y, 670, 250) * bell(p.x, 520, 240);
+      const head = bell(p.y, 205, 145) * bell(p.x, 520, 205);
+      const hairL = bell(p.y, 420, 310) * bell(p.x, 245, 205);
+      const hairR = bell(p.y, 420, 310) * bell(p.x, 775, 205);
+      const armLUpper = bell(p.x, 355, 95) * bell(p.y, 500, 170);
+      const armLFore = bell(p.x, 295, 100) * bell(p.y, 640, 145);
+      const armRUpper = bell(p.x, 685, 95) * bell(p.y, 500, 170);
+      const armRFore = bell(p.x, 740, 100) * bell(p.y, 650, 150);
+      const thighL = bell(p.x, 440, 100) * band(p.y, 800, 1120, 100);
+      const shinL = bell(p.x, 425, 100) * band(p.y, 1080, 1450, 110);
+      const thighR = bell(p.x, 590, 100) * band(p.y, 800, 1120, 100);
+      const shinR = bell(p.x, 605, 100) * band(p.y, 1080, 1450, 110);
+      const chest = bell(p.y, 495, 190) * bell(p.x, 515, 240);
+      const pelvis = bell(p.y, 800, 170) * bell(p.x, 515, 230);
+      const spine = bell(p.y, 660, 245) * bell(p.x, 515, 220);
       const raw = [
-        0.035,
-        0.08 + pelvis * 1.5,
-        0.08 + spine * 1.2,
-        0.08 + chest * 1.25,
-        0.025 + head * 0.55,
-        0.03 + head * 1.6,
-        0.015 + hairL * 1.3,
-        0.015 + hairR * 1.3,
-        0.01 + armsL * 1.6,
-        0.01 + armsR * 1.6,
-        0.01 + legsL * 1.5,
-        0.01 + legsR * 1.5
+        0.012,
+        0.04 + pelvis * 1.7,
+        0.045 + spine * 1.5,
+        0.04 + chest * 1.5,
+        0.018 + head * 0.5,
+        0.025 + head * 1.8,
+        0.012 + hairL * 1.45,
+        0.012 + hairR * 1.45,
+        0.008 + armLUpper * 1.65,
+        0.008 + armLFore * 1.75,
+        0.008 + armRUpper * 1.65,
+        0.008 + armRFore * 1.75,
+        0.008 + thighL * 1.7,
+        0.008 + shinL * 1.7,
+        0.008 + thighR * 1.7,
+        0.008 + shinR * 1.7
       ];
       return raw.map((weight, bone) => ({ bone, weight }));
     }
   });
-  return new ElaraMeshRig({ image, ctx, vertices: grid.vertices, triangles: grid.triangles, bones });
+
+  return new ElaraMeshRig({
+    image, ctx, vertices: grid.vertices, triangles: grid.triangles, bones
+  });
 }
 
 export function poseElaraMasterPuppet(rig, seconds, amount = 1) {
   const breath = Math.sin(seconds * 1.45) * amount;
   const sway = Math.sin(seconds * 0.72 + 0.5) * amount;
+  const hair = Math.sin(seconds * 0.9) * amount;
   rig.resetPose();
-  // Extremely restrained motion: single-image mesh has no independently
-  // painted occlusion surfaces, so all rotations stay below subtle thresholds.
-  rig.setBone('spine', { y: -breath * 1.05, rotation: sway * 0.0025 });
-  rig.setBone('chest', { y: -breath * 1.35, rotation: sway * 0.0035 });
-  rig.setBone('head', { rotation: Math.sin(seconds * 0.48) * amount * 0.0018 });
-  rig.setBone('hair-left', { rotation: Math.sin(seconds * 0.9) * amount * 0.004 });
-  rig.setBone('hair-right', { rotation: -Math.sin(seconds * 0.9 + 0.35) * amount * 0.004 });
-  rig.setBone('arm-left', { rotation: sway * 0.0015 });
-  rig.setBone('arm-right', { rotation: -sway * 0.0015 });
+
+  // Small deformations only: the master is still one flattened image.
+  rig.setBone('spine', { y: -breath * 0.9, rotation: sway * 0.0018 });
+  rig.setBone('chest', { y: -breath * 1.25, rotation: sway * 0.0024 });
+  rig.setBone('head', { rotation: Math.sin(seconds * 0.48) * amount * 0.0015 });
+  rig.setBone('hair-left', { rotation: hair * 0.0035 });
+  rig.setBone('hair-right', { rotation: -Math.sin(seconds * 0.9 + 0.35) * amount * 0.0035 });
+  rig.setBone('arm-left-forearm', { rotation: sway * 0.0008 });
+  rig.setBone('arm-right-forearm', { rotation: -sway * 0.0008 });
+  rig.setBone('leg-left-shin', { rotation: Math.sin(seconds * 0.72) * amount * 0.00045 });
+  rig.setBone('leg-right-shin', { rotation: -Math.sin(seconds * 0.72 + 0.4) * amount * 0.00045 });
   return rig;
 }
