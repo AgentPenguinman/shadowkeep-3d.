@@ -232,7 +232,10 @@ export class ElaraRig {
   }
 
   start() {
-    if (!this.layeredReady || this.playing) return;
+    if (!this.layeredReady || this.playing || this.motion.reduced) {
+      this.draw();
+      return;
+    }
     this.playing = true;
     this.startedAt = performance.now();
     this.nextBlinkAt = this.startedAt + 2200;
