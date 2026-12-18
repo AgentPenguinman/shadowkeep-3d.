@@ -62,6 +62,7 @@ canvas{display:block;width:100%;height:100%}
     <button class="btn primary" id="idle" type="button">Ⅱ Pause idle</button>
     <button class="btn" id="recenter" type="button">Recenter view</button>
     <button class="btn" id="reset" type="button">Reset settings</button>
+    <button class="btn" id="reducedMotion" type="button" aria-pressed="false">Reduced motion: Off</button>
   </div>
   <div class="control"><label for="depth">Parallax strength</label><output id="depthOut">35%</output><input id="depth" type="range" min="0" max="100" value="35"></div>
   <div class="control"><label for="pulse">Subtle idle pulse</label><output id="pulseOut">25%</output><input id="pulse" type="range" min="0" max="100" value="25"></div>
@@ -179,10 +180,26 @@ setSlider('pulse', 'pulseOut', value => rig.setMotion({ idlePulse: value }));
 setSlider('light', 'lightOut', value => { $('stageLight').style.opacity = String(value); });
 
 const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-rig.setReducedMotion(motionQuery.matches);
-motionQuery.addEventListener?.('change', event => rig.setReducedMotion(event.matches));
+let manualReducedMotion = false;
+function syncReducedMotion() {
+  const enabled = motionQuery.matches || manualReducedMotion;
+  rig.setReducedMotion(enabled);
+  $('reducedMotion').textContent = enabled ? 'Reduced motion: On' : 'Reduced motion: Off';
+  $('reducedMotion').setAttribute('aria-pressed', String(enabled));
+  $('idle').disabled = !rig.layeredReady || enabled;
+  $('idle').textContent = enabled ? 'Reduced motion active' : (userPaused ? '▶ Resume idle' : 'Ⅱ Pause idle');
+  if (enabled) rig.stop();
+  else if (!userPaused && rig.layeredReady) rig.start();
+}
+$('reducedMotion').addEventListener('click', () => {
+  manualReducedMotion = !manualReducedMotion;
+  syncReducedMotion();
+});
+motionQuery.addEventListener?.('change', syncReducedMotion);
+syncReducedMotion();
 
 $('idle').addEventListener('click', () => {
+  if (motionQuery.matches || manualReducedMotion) return;
   userPaused = !userPaused;
   if (userPaused) rig.stop();
   else rig.start();
@@ -200,8 +217,7 @@ $('reset').addEventListener('click', () => {
   $('light').value = 45; $('lightOut').textContent = '45%'; $('stageLight').style.opacity = '.45';
   rig.setPointer(0, 0);
   userPaused = false;
-  if (rig.layeredReady) rig.start();
-  $('idle').textContent = 'Ⅱ Pause idle';
+  syncReducedMotion();
   status('STUDIO SETTINGS RESET');
 });
 
