@@ -77,13 +77,19 @@ export function createElaraMasterPuppet(image, ctx) {
   });
 }
 
-export function poseElaraMasterPuppet(rig, seconds, amount = 1) {
+export function poseElaraMasterPuppet(rig, seconds, amount = 1, pointer = { x: 0, y: 0 }, parallax = 0) {
   const breath = Math.sin(seconds * 1.45) * amount;
   const sway = Math.sin(seconds * 0.72 + 0.5) * amount;
   const hair = Math.sin(seconds * 0.9) * amount;
   rig.resetPose();
 
   // Small deformations only: the master is still one flattened image.
+  // Pointer parallax is deliberately global and tiny: a flattened image has no
+  // independent depth planes, so this is view response rather than true parallax.
+  rig.setBone('root', {
+    x: clamp(Number(pointer.x) || 0, -1, 1) * clamp(parallax, 0, 1) * 3.5,
+    y: clamp(Number(pointer.y) || 0, -1, 1) * clamp(parallax, 0, 1) * 2.5
+  });
   rig.setBone('spine', { y: -breath * 0.9, rotation: sway * 0.0018 });
   rig.setBone('chest', { y: -breath * 1.25, rotation: sway * 0.0024 });
   rig.setBone('head', { rotation: Math.sin(seconds * 0.48) * amount * 0.0015 });
