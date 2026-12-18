@@ -142,10 +142,12 @@ export class ElaraMeshRig {
   }
 
   deform() {
-    const world = this.bones.map((bone, index) => {
+    const world = [];
+    for (let index = 0; index < this.bones.length; index++) {
+      const bone = this.bones[index];
       const local = boneMatrix(bone);
-      return bone.parent == null ? local : multiplyMatrix(world[index === 0 ? 0 : bone.parent], local);
-    });
+      world[index] = bone.parent == null ? local : multiplyMatrix(world[bone.parent], local);
+    }
     this.deformed = this.vertices.map(vertex => {
       let x = 0;
       let y = 0;
