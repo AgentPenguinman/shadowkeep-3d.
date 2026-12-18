@@ -151,6 +151,9 @@ export class ElaraRig {
   async setLayerFile(key, file) {
     const def = this.definitions.find(item => item.key === key);
     if (!def || !file) return { valid: false, reason: 'unknown layer or empty file' };
+    if (String(file.name || '').toLowerCase() !== def.file.toLowerCase()) {
+      return { valid: false, reason: 'expected exact filename ' + def.file };
+    }
     const url = URL.createObjectURL(file);
     try {
       const img = await this.loadImage(url);
