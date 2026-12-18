@@ -193,6 +193,8 @@ export class ElaraRig {
     this.onReadiness(snapshot);
     if (this.layeredReady) this.setStatus('9/9 FILE CHECKS PASSED · VISUAL REGISTRATION REVIEW REQUIRED · MESH RIG NOT YET AUTHORED');
     else this.setStatus('MASTER FALLBACK ACTIVE · ' + this.layers.size + '/9 FILE CHECKS PASSED · ' + missing.length + ' NEEDED');
+    // Layer readiness alone does not certify nine distinct expression states.
+    // Keep expression controls locked until authored facial-state validation exists.
     if (this.layeredReady && !this.playing) this.start();
   }
 
@@ -293,7 +295,13 @@ export class ElaraRig {
         ctx.imageSmoothingQuality = 'high';
         if (this.masterPuppet) {
           const seconds = (now - (this.startedAt || now)) / 1000;
-          poseElaraMasterPuppet(this.masterPuppet, seconds, this.playing && !this.motion.reduced ? this.motion.idlePulse : 0);
+          poseElaraMasterPuppet(
+            this.masterPuppet,
+            seconds,
+            this.playing && !this.motion.reduced ? this.motion.idlePulse : 0,
+            this.motion.reduced ? { x: 0, y: 0 } : this.pointer,
+            this.parallaxStrength
+          );
           ctx.translate(originX, originY);
           ctx.scale(scale, scale);
           this.masterPuppet.draw();
