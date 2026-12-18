@@ -214,7 +214,10 @@ export class ElaraRig {
   setMotion({ idlePulse, reduced } = {}) {
     if (typeof idlePulse === 'number') this.motion.idlePulse = Math.max(0, Math.min(1, idlePulse));
     if (typeof reduced === 'boolean') this.motion.reduced = reduced;
-    if (this.motion.reduced) this.blinkUntil = 0;
+    if (this.motion.reduced) {
+      this.blinkUntil = 0;
+      this.pointer = { x: 0, y: 0 };
+    }
     this.draw();
   }
 
