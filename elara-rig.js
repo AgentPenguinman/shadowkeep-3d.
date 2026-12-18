@@ -97,7 +97,7 @@ export class ElaraRig {
     this.resize();
     this.updateReadiness();
     if (!this.layeredReady && masterReady) {
-      this.setStatus('APPROVED MASTER READY · ' + this.layers.size + '/9 VALID LAYERS · STATIC FALLBACK');
+      this.setStatus('WEIGHTED MASTER PUPPET ACTIVE · ' + this.layers.size + '/9 REGISTERED LAYERS');
     } else if (!masterReady && !this.layeredReady) {
       this.setStatus('ARTWORK COULD NOT LOAD · CHECK THE MASTER IMAGE PATH');
     }
