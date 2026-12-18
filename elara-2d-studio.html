@@ -16,8 +16,8 @@ main{max-width:1100px;margin:auto;padding:0 10px 22px;display:grid;gap:11px}
 canvas{display:block;width:100%;height:100%}
 .stageTag{position:absolute;top:11px;left:12px;padding:6px 8px;border:1px solid #756044;border-radius:7px;background:#0b0d16c9;color:#e8c990;font-size:9px;letter-spacing:.12em;pointer-events:none}
 .stageLight{position:absolute;inset:0;pointer-events:none;opacity:.45;background:radial-gradient(ellipse at 35% 23%,rgba(255,224,174,.15),rgba(116,151,220,.035) 55%,transparent 78%)}
-.stageGuide{position:absolute;inset:8px;border:1px dashed #e8c99088;border-radius:10px;pointer-events:none;display:none}
-.stageGuide.visible{display:block}
+.rigGuideCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none;z-index:4}
+.rigGuideCanvas.visible{display:block}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
 .panel h2{font:19px Georgia,serif;margin:0 0 7px}
 .hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 10px}
@@ -50,7 +50,7 @@ canvas{display:block;width:100%;height:100%}
 <section class="stage" id="stage">
   <canvas id="preview" aria-label="Elara Voss character preview"></canvas>
   <div class="stageLight" id="stageLight"></div>
-  <div class="stageGuide" id="stageGuide"></div>
+  <canvas class="rigGuideCanvas" id="rigGuideCanvas" aria-hidden="true"></canvas>
   <div class="stageTag">APPROVED MASTER · WEIGHTED MESH PREVIEW</div>
 </section>
 
@@ -110,6 +110,7 @@ const status = message => {
 };
 let userPaused = false;
 let guideVisible = false;
+const guideCanvas = $('rigGuideCanvas');
 let reducedMotionActive = false;
 let rig;
 
@@ -128,6 +129,44 @@ function updateReadiness(state) {
     button.title = 'Distinct expression artwork has not passed visual approval yet.';
   });
   $('idle').disabled = (!state.ready && !rig.master) || reducedMotionActive;
+}
+
+function drawRigGuide() {
+  const rect = $('stage').getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.8);
+  guideCanvas.width = Math.max(1, Math.round(rect.width * dpr));
+  guideCanvas.height = Math.max(1, Math.round(rect.height * dpr));
+  const ctx = guideCanvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, rect.width, rect.height);
+  if (!rig?.masterPuppet) {
+    ctx.fillStyle = '#e8c990'; ctx.font = '12px system-ui';
+    ctx.fillText('Rig geometry unavailable', 14, 28);
+    return;
+  }
+  const scale = Math.min(rect.width / 1024, rect.height / 1536) * 0.96;
+  const ox = (rect.width - 1024 * scale) / 2;
+  const oy = (rect.height - 1536 * scale) / 2;
+  ctx.save(); ctx.translate(ox, oy); ctx.scale(scale, scale);
+  ctx.strokeStyle = 'rgba(232,201,144,.28)'; ctx.lineWidth = 1 / scale;
+  for (let x = 0; x <= 24; x++) {
+    const px = x * 1024 / 24; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, 1536); ctx.stroke();
+  }
+  for (let y = 0; y <= 36; y++) {
+    const py = y * 1536 / 36; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(1024, py); ctx.stroke();
+  }
+  const bones = rig.masterPuppet.bones;
+  ctx.strokeStyle = 'rgba(130,205,255,.9)'; ctx.lineWidth = 3 / scale;
+  bones.forEach((bone, index) => {
+    const p = bone.pivot;
+    if (bone.parent != null) {
+      const parent = bones[bone.parent].pivot;
+      ctx.beginPath(); ctx.moveTo(parent.x, parent.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+    }
+    ctx.fillStyle = index === 0 ? '#f5d18b' : '#9bd7ff';
+    ctx.beginPath(); ctx.arc(p.x, p.y, (index === 0 ? 9 : 5) / scale, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
 }
 
 function buildExpressions() {
@@ -235,8 +274,9 @@ $('fit').addEventListener('click', () => {
 
 $('toggleGuide').addEventListener('click', () => {
   guideVisible = !guideVisible;
-  $('stageGuide').classList.toggle('visible', guideVisible);
+  guideCanvas.classList.toggle('visible', guideVisible);
   $('toggleGuide').textContent = guideVisible ? 'Hide rig guide' : 'Show rig guide';
+  if (guideVisible) drawRigGuide();
 });
 
 $('expressions').addEventListener('click', event => {
@@ -296,7 +336,7 @@ stage.addEventListener('pointermove', event => {
 });
 stage.addEventListener('pointerleave', () => rig.setPointer(0, 0));
 
-const resize = () => rig.resize();
+const resize = () => { rig.resize(); if (guideVisible) drawRigGuide(); };
 if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
 else window.addEventListener('resize', resize);
 
@@ -313,6 +353,7 @@ try {
     expected: result.expected,
     missing: rig.definitions.filter(def => !rig.layers.has(def.key)).map(def => def.file)
   });
+  if (guideVisible) drawRigGuide();
   if (!result.masterFallback && !result.complete) {
     status('MASTER IMAGE NOT FOUND · CHECK elara_master.png IN THE REPOSITORY ROOT');
   }
