@@ -110,6 +110,7 @@ const status = message => {
 };
 let userPaused = false;
 let guideVisible = false;
+let reducedMotionActive = false;
 let rig;
 
 const expressionNames = [
@@ -123,7 +124,7 @@ function updateReadiness(state) {
   document.querySelectorAll('[data-expression]').forEach(button => {
     button.disabled = !state.ready;
   });
-  $('idle').disabled = !state.ready;
+  $('idle').disabled = !state.ready || reducedMotionActive;
 }
 
 function buildExpressions() {
@@ -183,6 +184,7 @@ const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 let manualReducedMotion = false;
 function syncReducedMotion() {
   const enabled = motionQuery.matches || manualReducedMotion;
+  reducedMotionActive = enabled;
   rig.setReducedMotion(enabled);
   $('reducedMotion').textContent = enabled ? 'Reduced motion: On' : 'Reduced motion: Off';
   $('reducedMotion').setAttribute('aria-pressed', String(enabled));
