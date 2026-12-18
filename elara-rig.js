@@ -7,6 +7,8 @@
  * pivots and deformation weights.
  */
 
+import { createElaraMasterPuppet, poseElaraMasterPuppet } from './elara-master-puppet.js';
+
 const LAYER_DEFS = [
   { key: 'backHair', file: 'back-hair.png', label: 'Rear hair', z: 10 },
   { key: 'body', file: 'body.png', label: 'Body / uniform', z: 20 },
@@ -52,6 +54,7 @@ export class ElaraRig {
     this.layers = new Map();
     this.objectUrls = new Map();
     this.master = null;
+    this.masterPuppet = null;
     this.layeredReady = false;
     this.expression = 'aloof';
     this.blinkUntil = 0;
@@ -90,6 +93,7 @@ export class ElaraRig {
     }));
 
     const masterReady = await masterPromise;
+    if (masterReady) this.masterPuppet = createElaraMasterPuppet(this.master, this.ctx);
     this.resize();
     this.updateReadiness();
     if (!this.layeredReady && masterReady) {
@@ -98,6 +102,7 @@ export class ElaraRig {
       this.setStatus('ARTWORK COULD NOT LOAD · CHECK THE MASTER IMAGE PATH');
     }
     this.draw();
+    if (masterReady && !this.layeredReady) this.start();
     return {
       complete: this.layeredReady,
       masterFallback: masterReady,
@@ -235,7 +240,7 @@ export class ElaraRig {
   }
 
   start() {
-    if (!this.layeredReady || this.playing || this.motion.reduced) {
+    if ((!this.layeredReady && !this.masterPuppet) || this.playing || this.motion.reduced) {
       this.draw();
       return;
     }
@@ -281,10 +286,20 @@ export class ElaraRig {
         const scale = Math.min(this.width / this.expectedWidth, this.height / this.expectedHeight) * 0.96;
         const w = this.expectedWidth * scale;
         const h = this.expectedHeight * scale;
+        const originX = (this.width - w) / 2;
+        const originY = (this.height - h) / 2;
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(this.master, (this.width - w) / 2, (this.height - h) / 2, w, h);
+        if (this.masterPuppet) {
+          const seconds = (now - (this.startedAt || now)) / 1000;
+          poseElaraMasterPuppet(this.masterPuppet, seconds, this.playing && !this.motion.reduced ? this.motion.idlePulse : 0);
+          ctx.translate(originX, originY);
+          ctx.scale(scale, scale);
+          this.masterPuppet.draw();
+        } else {
+          ctx.drawImage(this.master, originX, originY, w, h);
+        }
         ctx.restore();
       } else {
         ctx.fillStyle = '#d9c49e';
@@ -337,6 +352,7 @@ export class ElaraRig {
     this.objectUrls.clear();
     this.layers.clear();
     this.master = null;
+    this.masterPuppet = null;
     this.layeredReady = false;
   }
 }
