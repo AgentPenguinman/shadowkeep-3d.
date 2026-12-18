@@ -57,6 +57,7 @@ export class ElaraRig {
     this.masterPuppet = null;
     this.layeredReady = false;
     this.expression = 'aloof';
+    this.expressionArtworkApproved = false;
     this.blinkUntil = 0;
     this.nextBlinkAt = 0;
     this.startedAt = 0;
@@ -200,7 +201,7 @@ export class ElaraRig {
 
   setExpression(name) {
     const key = String(name || 'aloof').toLowerCase();
-    if (!this.layeredReady) return false;
+    if (!this.layeredReady || !this.expressionArtworkApproved) return false;
     if (!this.expressions[key]) return false;
     this.expression = key;
     this.draw();
