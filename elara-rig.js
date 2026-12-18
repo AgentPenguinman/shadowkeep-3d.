@@ -319,8 +319,10 @@ export class ElaraRig {
       if ((layer.key === 'mouthNeutral' || layer.key === 'mouthSmile') && layer.key !== mouthKey) continue;
 
       const depth = (layer.z / 70) - 0.5;
-      const px = this.pointer.x * this.parallaxStrength * depth * 5;
-      const py = this.pointer.y * this.parallaxStrength * depth * 3;
+      const pointerX = this.motion.reduced ? 0 : this.pointer.x;
+      const pointerY = this.motion.reduced ? 0 : this.pointer.y;
+      const px = pointerX * this.parallaxStrength * depth * 5;
+      const py = pointerY * this.parallaxStrength * depth * 3;
       ctx.drawImage(layer.img, layer.x + px, layer.y + py);
     }
     ctx.restore();
