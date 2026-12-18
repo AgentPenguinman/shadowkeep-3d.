@@ -1,67 +1,71 @@
 /**
- * Elara Voss layered 2D rig — production foundation.
+ * Elara Voss — registered 2.5D layer compositor.
  *
- * All artwork layers must be full-canvas, registered PNGs. This module
- * validates dimensions and transparency before enabling layered rendering.
- * It does not claim skeletal/mesh deformation: that requires approved
- * deformation meshes and pivots derived from the final cutout artwork.
+ * This renderer accepts only full-canvas transparent layers registered to the
+ * approved 1024 × 1536 master. It keeps the master image as a static fallback.
+ * It is not a skeletal or deformable 3D rig; those require authored geometry,
+ * pivots and deformation weights.
  */
+
+const LAYER_DEFS = [
+  { key: 'backHair', file: 'back-hair.png', label: 'Rear hair', z: 10 },
+  { key: 'body', file: 'body.png', label: 'Body / uniform', z: 20 },
+  { key: 'face', file: 'face.png', label: 'Clean face base', z: 30 },
+  { key: 'eyesOpen', file: 'eyes-open.png', label: 'Open eyes', z: 40 },
+  { key: 'eyesClosed', file: 'eyes-closed.png', label: 'Closed eyes', z: 40 },
+  { key: 'mouthNeutral', file: 'mouth-neutral.png', label: 'Neutral mouth', z: 50 },
+  { key: 'mouthSmile', file: 'mouth-smile.png', label: 'Smile mouth', z: 50 },
+  { key: 'coatFront', file: 'coat-front.png', label: 'Foreground coat', z: 60 },
+  { key: 'frontHair', file: 'front-hair.png', label: 'Front hair', z: 70 }
+];
+
+const EXPRESSIONS = {
+  aloof: { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
+  serene: { eyes: 'eyesClosed', mouth: 'mouthNeutral' },
+  playful: { eyes: 'eyesOpen', mouth: 'mouthSmile' },
+  joyful: { eyes: 'eyesClosed', mouth: 'mouthSmile' },
+  embarrassed: { eyes: 'eyesClosed', mouth: 'mouthNeutral' },
+  pouty: { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
+  'cold glance': { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
+  fierce: { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
+  shy: { eyes: 'eyesClosed', mouth: 'mouthSmile' },
+  neutral: { eyes: 'eyesOpen', mouth: 'mouthNeutral' }
+};
+
 export class ElaraRig {
-  constructor(canvas, {
-    basePath = '/shadowkeep-3d./assets/elara/',
-    masterSrc = '/shadowkeep-3d./elara_master.png',
-    expectedWidth = 1024,
-    expectedHeight = 1536,
-    onStatus = () => {},
-    reducedMotion = false
-  } = {}) {
+  constructor(canvas, options = {}) {
     if (!canvas) throw new Error('ElaraRig requires a canvas element.');
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: true });
     if (!this.ctx) throw new Error('A 2D canvas context is unavailable.');
-    this.basePath = basePath.endsWith('/') ? basePath : basePath + '/';
-    this.masterSrc = masterSrc;
-    this.expectedWidth = expectedWidth;
-    this.expectedHeight = expectedHeight;
-    this.onStatus = onStatus;
+
+    this.expectedWidth = options.expectedWidth || 1024;
+    this.expectedHeight = options.expectedHeight || 1536;
+    this.basePath = options.basePath || new URL('./assets/elara/', import.meta.url).href;
+    if (!this.basePath.endsWith('/')) this.basePath += '/';
+    this.masterSrc = options.masterSrc || new URL('./elara_master.png', import.meta.url).href;
+    this.onStatus = options.onStatus || (() => {});
+    this.onReadiness = options.onReadiness || (() => {});
+
+    this.definitions = LAYER_DEFS;
+    this.expressions = EXPRESSIONS;
     this.layers = new Map();
+    this.objectUrls = new Map();
+    this.master = null;
+    this.layeredReady = false;
     this.expression = 'aloof';
     this.blinkUntil = 0;
     this.nextBlinkAt = 0;
     this.startedAt = 0;
-    this.lastFrameAt = 0;
     this.raf = 0;
-    this.loaded = false;
-    this.layeredReady = false;
-    this.master = null;
+    this.playing = false;
     this.width = 0;
     this.height = 0;
-    this.motion = { breathing: true, hair: true, reduced: Boolean(reducedMotion) };
-    this.expressionMap = {
-      aloof:         { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
-      serene:        { eyes: 'eyesClosed', mouth: 'mouthNeutral' },
-      playful:       { eyes: 'eyesOpen', mouth: 'mouthSmile' },
-      joyful:        { eyes: 'eyesClosed', mouth: 'mouthSmile' },
-      embarrassed:   { eyes: 'eyesClosed', mouth: 'mouthNeutral' },
-      pouty:         { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
-      'cold glance': { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
-      fierce:        { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
-      shy:            { eyes: 'eyesClosed', mouth: 'mouthSmile' },
-      neutral:        { eyes: 'eyesOpen', mouth: 'mouthNeutral' },
-      smile:          { eyes: 'eyesOpen', mouth: 'mouthSmile' }
-    };
-    // z values are explicit and stable; facial features sit above the clean face.
-    this.names = [
-      ['backHair', 'back-hair.png', 0, -5, 10],
-      ['body', 'body.png', 0, 0, 20],
-      ['face', 'face.png', 0, -2, 30],
-      ['eyesOpen', 'eyes-open.png', 0, -2, 40],
-      ['eyesClosed', 'eyes-closed.png', 0, -2, 40],
-      ['mouthNeutral', 'mouth-neutral.png', 0, -2, 50],
-      ['mouthSmile', 'mouth-smile.png', 0, -2, 50],
-      ['coatFront', 'coat-front.png', 0, 0, 60],
-      ['frontHair', 'front-hair.png', 0, -4, 70]
-    ];
+    this.pointer = { x: 0, y: 0 };
+    this.parallaxStrength = 0.35;
+    this.motion = { idlePulse: 0.25, reduced: false };
+    this.pivots = options.pivots || null;
+    this.lastReadiness = null;
   }
 
   setStatus(message) {
@@ -70,47 +74,37 @@ export class ElaraRig {
 
   async load() {
     this.stop();
-    this.layers.clear();
-    this.layeredReady = false;
-    const masterPromise = this.loadImage(this.masterSrc).then(img => {
-      this.master = img;
-      return true;
-    }).catch(() => false);
+    const masterPromise = this.loadImage(this.masterSrc)
+      .then(img => { this.master = img; return true; })
+      .catch(() => false);
 
-    const checks = await Promise.all(this.names.map(async ([key, file, x, y, z]) => {
+    const results = await Promise.all(this.definitions.map(async def => {
       try {
-        const img = await this.loadImage(this.basePath + file);
-        const validation = this.validateLayer(img, file);
-        if (!validation.valid) {
-          this.setStatus('INVALID LAYER · ' + file + ' · ' + validation.reason);
-          return false;
-        }
-        this.layers.set(key, { img, x, y, z, file });
-        return true;
+        const img = await this.loadImage(this.basePath + def.file);
+        const check = this.validateLayer(img);
+        if (!check.valid) return { key: def.key, valid: false, reason: check.reason };
+        this.layers.set(def.key, { ...def, img, x: 0, y: 0 });
+        return { key: def.key, valid: true };
       } catch {
-        return false;
+        return { key: def.key, valid: false, reason: 'file not found or could not be decoded' };
       }
     }));
-    const masterReady = await masterPromise;
-    const count = checks.filter(Boolean).length;
-    this.layeredReady = count === this.names.length;
-    this.loaded = this.layeredReady;
-    this.resize();
 
-    if (this.layeredReady) {
-      this.setStatus('ELARA LAYERS VALIDATED · 9/9 READY');
-    } else if (masterReady) {
-      this.setStatus('MASTER FALLBACK ACTIVE · ' + count + '/9 VALID LAYERS · ARTWORK REQUIRED');
-    } else {
-      this.setStatus('ARTWORK MISSING · MASTER AND LAYER ASSETS COULD NOT LOAD');
+    const masterReady = await masterPromise;
+    this.resize();
+    this.updateReadiness();
+    if (!this.layeredReady && masterReady) {
+      this.setStatus('APPROVED MASTER READY · ' + this.layers.size + '/9 VALID LAYERS · STATIC FALLBACK');
+    } else if (!masterReady && !this.layeredReady) {
+      this.setStatus('ARTWORK COULD NOT LOAD · CHECK THE MASTER IMAGE PATH');
     }
     this.draw();
     return {
-      loaded: count,
-      expected: this.names.length,
       complete: this.layeredReady,
       masterFallback: masterReady,
-      missing: this.names.filter(([key]) => !this.layers.has(key)).map(([, file]) => file)
+      loaded: this.layers.size,
+      expected: this.definitions.length,
+      invalid: results.filter(item => !item.valid)
     };
   }
 
@@ -118,12 +112,12 @@ export class ElaraRig {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Could not load ' + src));
+      img.onerror = () => reject(new Error('Could not load image: ' + src));
       img.src = src;
     });
   }
 
-  validateLayer(img, fileName = 'layer') {
+  validateLayer(img) {
     if (img.naturalWidth !== this.expectedWidth || img.naturalHeight !== this.expectedHeight) {
       return {
         valid: false,
@@ -131,81 +125,122 @@ export class ElaraRig {
           ', received ' + img.naturalWidth + ' × ' + img.naturalHeight
       };
     }
-    // Verify that the image has both transparent and visible pixels. This
-    // rejects flattened exports with a solid background and empty PNGs.
+
     try {
       const probe = document.createElement('canvas');
-      probe.width = this.expectedWidth;
-      probe.height = this.expectedHeight;
+      probe.width = 128;
+      probe.height = 192;
       const pctx = probe.getContext('2d', { willReadFrequently: true });
-      pctx.drawImage(img, 0, 0);
+      pctx.clearRect(0, 0, probe.width, probe.height);
+      pctx.drawImage(img, 0, 0, probe.width, probe.height);
       const pixels = pctx.getImageData(0, 0, probe.width, probe.height).data;
       let transparent = false;
       let visible = false;
       for (let i = 3; i < pixels.length; i += 4) {
         if (pixels[i] === 0) transparent = true;
-        else visible = true;
+        if (pixels[i] > 0) visible = true;
         if (transparent && visible) break;
       }
-      if (!transparent || !visible) {
-        return { valid: false, reason: !visible ? 'image is fully transparent' : 'no transparent pixels; background is flattened' };
-      }
+      if (!visible) return { valid: false, reason: 'image is fully transparent' };
+      if (!transparent) return { valid: false, reason: 'no transparent pixels; export is flattened' };
     } catch (error) {
-      return { valid: false, reason: 'alpha validation failed (' + error.message + ')' };
+      return { valid: false, reason: 'alpha validation failed: ' + error.message };
     }
     return { valid: true, reason: '' };
   }
 
-  resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = this.canvas.clientWidth || window.innerWidth;
-    const h = this.canvas.clientHeight || window.innerHeight;
-    this.canvas.width = Math.round(w * dpr);
-    this.canvas.height = Math.round(h * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.width = w;
-    this.height = h;
-    this.draw();
+  async setLayerFile(key, file) {
+    const def = this.definitions.find(item => item.key === key);
+    if (!def || !file) return { valid: false, reason: 'unknown layer or empty file' };
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await this.loadImage(url);
+      const check = this.validateLayer(img);
+      if (!check.valid) {
+        URL.revokeObjectURL(url);
+        return check;
+      }
+      const previousUrl = this.objectUrls.get(key);
+      if (previousUrl) URL.revokeObjectURL(previousUrl);
+      this.objectUrls.set(key, url);
+      this.layers.set(key, { ...def, img, x: 0, y: 0 });
+      this.updateReadiness();
+      this.draw();
+      return { valid: true, reason: '' };
+    } catch (error) {
+      URL.revokeObjectURL(url);
+      return { valid: false, reason: error.message };
+    }
+  }
+
+  updateReadiness() {
+    const missing = this.definitions.filter(def => !this.layers.has(def.key)).map(def => def.file);
+    this.layeredReady = missing.length === 0;
+    const snapshot = {
+      ready: this.layeredReady,
+      loaded: this.layers.size,
+      expected: this.definitions.length,
+      missing
+    };
+    this.lastReadiness = snapshot;
+    this.onReadiness(snapshot);
+    if (this.layeredReady) this.setStatus('LAYERED ARTWORK VALIDATED · 9/9 READY');
+    else this.setStatus('MASTER FALLBACK ACTIVE · ' + this.layers.size + '/9 VALID LAYERS · ' + missing.length + ' NEEDED');
+    if (this.layeredReady && !this.playing) this.start();
   }
 
   setExpression(name) {
-    const key = String(name || 'neutral').toLowerCase();
-    this.expression = this.expressionMap[key] ? key : 'neutral';
+    const key = String(name || 'aloof').toLowerCase();
+    if (!this.layeredReady) return false;
+    if (!this.expressions[key]) return false;
+    this.expression = key;
+    this.draw();
+    return true;
+  }
+
+  setParallax(value) {
+    this.parallaxStrength = Math.max(0, Math.min(1, Number(value) || 0));
     this.draw();
   }
 
-  setReducedMotion(enabled) {
-    this.motion.reduced = Boolean(enabled);
+  setPointer(x, y) {
+    this.pointer.x = Math.max(-1, Math.min(1, Number(x) || 0));
+    this.pointer.y = Math.max(-1, Math.min(1, Number(y) || 0));
+    this.draw();
+  }
+
+  setMotion({ idlePulse, reduced } = {}) {
+    if (typeof idlePulse === 'number') this.motion.idlePulse = Math.max(0, Math.min(1, idlePulse));
+    if (typeof reduced === 'boolean') this.motion.reduced = reduced;
     if (this.motion.reduced) this.blinkUntil = 0;
     this.draw();
   }
 
-  setMotion({ breathing, hair } = {}) {
-    if (typeof breathing === 'boolean') this.motion.breathing = breathing;
-    if (typeof hair === 'boolean') this.motion.hair = hair;
+  setPivots(pivots) {
+    this.pivots = pivots && typeof pivots === 'object' ? pivots : null;
     this.draw();
   }
 
-  blink(duration = 140) {
-    if (this.motion.reduced) return;
-    this.blinkUntil = performance.now() + Math.max(60, duration);
-    this.draw();
+  setReducedMotion(enabled) {
+    this.setMotion({ reduced: Boolean(enabled) });
   }
 
   scheduleBlink(now) {
-    if (this.motion.reduced) return;
+    if (this.motion.reduced || !this.layeredReady) return;
     if (!this.nextBlinkAt) this.nextBlinkAt = now + 2200 + Math.random() * 2600;
     if (now >= this.nextBlinkAt) {
-      this.blink(130);
-      this.nextBlinkAt = now + 2400 + Math.random() * 3600;
+      this.blinkUntil = now + 130;
+      this.nextBlinkAt = now + 2600 + Math.random() * 3400;
     }
   }
 
   start() {
-    this.stop();
+    if (!this.layeredReady || this.playing) return;
+    this.playing = true;
     this.startedAt = performance.now();
     this.nextBlinkAt = this.startedAt + 2200;
     const frame = now => {
+      if (!this.playing) return;
       this.scheduleBlink(now);
       this.draw(now);
       this.raf = requestAnimationFrame(frame);
@@ -214,20 +249,35 @@ export class ElaraRig {
   }
 
   stop() {
+    this.playing = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.draw();
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.8);
+    const rect = this.canvas.getBoundingClientRect();
+    const w = rect.width || this.canvas.clientWidth || window.innerWidth;
+    const h = rect.height || this.canvas.clientHeight || window.innerHeight;
+    this.canvas.width = Math.max(1, Math.round(w * dpr));
+    this.canvas.height = Math.max(1, Math.round(h * dpr));
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.width = w;
+    this.height = h;
+    this.draw();
   }
 
   draw(now = performance.now()) {
+    if (!this.width || !this.height) this.resize();
     const ctx = this.ctx;
-    const t = (now - this.startedAt) / 1000;
     ctx.clearRect(0, 0, this.width, this.height);
 
     if (!this.layeredReady) {
       if (this.master) {
-        const scale = Math.min(this.width / this.master.naturalWidth, this.height / this.master.naturalHeight) * 0.96;
-        const w = this.master.naturalWidth * scale;
-        const h = this.master.naturalHeight * scale;
+        const scale = Math.min(this.width / this.expectedWidth, this.height / this.expectedHeight) * 0.96;
+        const w = this.expectedWidth * scale;
+        const h = this.expectedHeight * scale;
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
@@ -235,51 +285,53 @@ export class ElaraRig {
         ctx.restore();
       } else {
         ctx.fillStyle = '#d9c49e';
-        ctx.font = '11px system-ui';
+        ctx.font = '12px system-ui';
         ctx.textAlign = 'center';
         ctx.fillText('Waiting for approved Elara artwork', this.width / 2, this.height / 2);
       }
       return;
     }
 
-    const reduced = this.motion.reduced;
-    const breath = !reduced && this.motion.breathing ? Math.sin(t * 1.7) * 0.004 : 0;
-    const sway = !reduced && this.motion.hair ? Math.sin(t * 1.15) * 0.008 : 0;
+    const t = (now - this.startedAt) / 1000;
+    const pulse = !this.motion.reduced && this.playing
+      ? Math.sin(t * 1.55) * this.motion.idlePulse * 0.0018
+      : 0;
     const scale = Math.min(this.width / this.expectedWidth, this.height / this.expectedHeight) * 0.96;
     const drawW = this.expectedWidth * scale;
     const drawH = this.expectedHeight * scale;
-    const cx = (this.width - drawW) / 2;
-    const cy = (this.height - drawH) / 2;
-    const expression = this.expressionMap[this.expression] || this.expressionMap.neutral;
+    const originX = (this.width - drawW) / 2;
+    const originY = (this.height - drawH) / 2;
+    const expression = this.expressions[this.expression] || this.expressions.aloof;
     const eyesKey = now < this.blinkUntil ? 'eyesClosed' : expression.eyes;
     const mouthKey = expression.mouth;
 
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
-    const ordered = [...this.layers.entries()].sort((a, b) => a[1].z - b[1].z);
-    for (const [key, layer] of ordered) {
-      if ((key === 'eyesOpen' || key === 'eyesClosed') && key !== eyesKey) continue;
-      if ((key === 'mouthNeutral' || key === 'mouthSmile') && key !== mouthKey) continue;
-      ctx.save();
-      if (key === 'body' || key === 'coatFront') {
-        ctx.translate(0, breath * 22);
-        ctx.scale(1, 1 + breath);
-      }
-      if (key === 'backHair' || key === 'frontHair') {
-        ctx.translate(this.expectedWidth / 2, this.expectedHeight * 0.34);
-        ctx.rotate(sway * (key === 'frontHair' ? 0.65 : 1));
-        ctx.translate(-this.expectedWidth / 2, -this.expectedHeight * 0.34);
-      }
-      ctx.drawImage(layer.img, layer.x, layer.y);
-      ctx.restore();
+    ctx.translate(originX, originY);
+    ctx.translate(this.expectedWidth / 2, this.expectedHeight / 2);
+    ctx.scale(scale * (1 + pulse), scale * (1 - pulse));
+    ctx.translate(-this.expectedWidth / 2, -this.expectedHeight / 2);
+
+    const ordered = [...this.layers.values()].sort((a, b) => a.z - b.z);
+    for (const layer of ordered) {
+      if ((layer.key === 'eyesOpen' || layer.key === 'eyesClosed') && layer.key !== eyesKey) continue;
+      if ((layer.key === 'mouthNeutral' || layer.key === 'mouthSmile') && layer.key !== mouthKey) continue;
+
+      const depth = (layer.z / 70) - 0.5;
+      const px = this.pointer.x * this.parallaxStrength * depth * 5;
+      const py = this.pointer.y * this.parallaxStrength * depth * 3;
+      ctx.drawImage(layer.img, layer.x + px, layer.y + py);
     }
     ctx.restore();
   }
 
   destroy() {
     this.stop();
+    for (const url of this.objectUrls.values()) URL.revokeObjectURL(url);
+    this.objectUrls.clear();
     this.layers.clear();
     this.master = null;
+    this.layeredReady = false;
   }
 }
+
+export { LAYER_DEFS };
