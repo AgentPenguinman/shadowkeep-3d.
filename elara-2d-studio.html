@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
 
 <section class="panel">
   <h2>Expressions</h2>
-  <p class="hint">Expression presets remain locked because the supplied face/eye/mouth donors do not register cleanly to the master. The mesh preview preserves the approved master facial artwork. The nine named expressions still need their own authored facial artwork and review; selecting a label does not yet guarantee a unique expression.</p>
+  <p class="hint">All nine presets remain locked until each has distinct, visually reviewed facial artwork. The current donor set has too few unique eye and mouth states; duplicate combinations are not presented as finished expressions.</p>
   <div class="chips" id="expressions"></div>
 </section>
 
@@ -121,8 +121,11 @@ const expressionNames = [
 function updateReadiness(state) {
   $('layerState').textContent = state.ready ? '9/9 LAYERED READY' : (rig.master ? 'MASTER MESH ACTIVE · ' + state.loaded + '/9 LAYERS' : state.loaded + '/' + state.expected + ' VALID');
   $('layerState').style.color = state.ready ? 'var(--good)' : 'var(--gold)';
+  // Nine expression labels are intentionally locked until nine distinct, visually
+  // reviewed feature states exist. A 2-eye × 2-mouth donor set is not nine expressions.
   document.querySelectorAll('[data-expression]').forEach(button => {
-    button.disabled = !state.ready;
+    button.disabled = true;
+    button.title = 'Distinct expression artwork has not passed visual approval yet.';
   });
   $('idle').disabled = (!state.ready && !rig.master) || reducedMotionActive;
 }
@@ -136,6 +139,7 @@ function buildExpressions() {
     button.textContent = name;
     button.dataset.expression = name.toLowerCase();
     button.disabled = true;
+    button.title = 'Distinct expression artwork has not passed visual approval yet.';
     host.appendChild(button);
   });
 }
