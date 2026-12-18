@@ -119,7 +119,7 @@ const expressionNames = [
 ];
 
 function updateReadiness(state) {
-  $('layerState').textContent = state.loaded + '/' + state.expected + (state.ready ? ' READY' : ' VALID');
+  $('layerState').textContent = state.ready ? '9/9 LAYERED READY' : (rig.master ? 'MASTER MESH ACTIVE · ' + state.loaded + '/9 LAYERS' : state.loaded + '/' + state.expected + ' VALID');
   $('layerState').style.color = state.ready ? 'var(--good)' : 'var(--gold)';
   document.querySelectorAll('[data-expression]').forEach(button => {
     button.disabled = !state.ready;
