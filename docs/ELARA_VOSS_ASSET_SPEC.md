@@ -94,9 +94,10 @@ Blinking must replace the open-eye feature cleanly and return to the current exp
 ## 8. Current status
 
 - Master image: approved identity reference.
-- Existing browser studio: compositor and static-master fallback.
+- Existing browser studio: registered-layer compositor plus a 16-bone master-image mesh-puppet fallback, bounded pointer response, and an on-stage mesh/bone guide.
 - Existing layer imports: dimension/alpha checks only; not visual approval.
-- Production registered artwork: not yet approved.
-- Deformable 2D mesh rig: not yet authored or validated.
+- Production registered artwork: not yet approved; the recovered donor sprites are different sizes and have no shared master registration.
+- Master-image mesh puppet: implemented and automated tests pass; this is not a separated-part production rig and cannot reveal hidden surfaces.
+- Elara-specific multi-layer mesh rig: not yet authored or visually validated.
 
 **Release rule:** never sacrifice Elara's identity or NIKKE-level visual quality to make a checklist appear complete.
