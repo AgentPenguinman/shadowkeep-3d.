@@ -84,7 +84,7 @@ canvas{display:block;width:100%;height:100%}
     <label for="batchLayers">Import matching layer files</label>
     <input type="file" id="batchLayers" accept="image/png" multiple>
   </div>
-  <p class="hint">Batch import matches the nine required filenames automatically. You can still replace an individual layer below.</p>
+  <p class="hint">Batch import matches the nine required filenames automatically. Passing dimensions and alpha checks does not establish alignment or visual approval. You can still replace an individual layer below.</p>
   <div id="layers"></div>
 </section>
 
@@ -120,7 +120,7 @@ const expressionNames = [
 ];
 
 function updateReadiness(state) {
-  $('layerState').textContent = state.ready ? '9/9 LAYERED READY' : (rig.master ? 'MASTER MESH ACTIVE · ' + state.loaded + '/9 LAYERS' : state.loaded + '/' + state.expected + ' VALID');
+  $('layerState').textContent = state.ready ? '9/9 FILE CHECKS · REVIEW REQUIRED' : (rig.master ? 'MASTER MESH ACTIVE · ' + state.loaded + '/9 FILE CHECKS' : state.loaded + '/' + state.expected + ' FILE CHECKS');
   $('layerState').style.color = state.ready ? 'var(--good)' : 'var(--gold)';
   // Nine expression labels are intentionally locked until nine distinct, visually
   // reviewed feature states exist. A 2-eye × 2-mouth donor set is not nine expressions.
