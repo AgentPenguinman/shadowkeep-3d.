@@ -80,3 +80,11 @@ A 3D character model is not part of this project scope. The 2.5D release require
 - Studio import is restricted to PNG, matching the production layer contract.
 - Runtime readiness copy now distinguishes automated file checks from visual registration approval.
 - `ELARA_VOSS_ASSET_SPEC.md` now describes the agreed 2.5D workflow; no 3D model is required.
+
+
+## 2026-12-18 — deformation-core implementation
+- Added `elara-mesh-rig.js`: textured triangle-mesh renderer, parent-before-child 2D bone hierarchy, pivot transforms, per-vertex normalized multi-bone weights, mesh topology validation, and an explicit grid helper that requires caller-authored weight maps.
+- Added `tests/elara-mesh-rig.test.mjs` for weight normalization, invalid weights, hierarchical deformation, and degenerate topology.
+- This is reusable rigging infrastructure, **not yet Elara's authored production rig**. It is not wired into the studio because no registered production layer artwork, Elara-specific mesh topology, pivots, or weights have passed review.
+- The original component-source archive described in the handoff is not currently present in the GitHub repository or retrievable Library files in this session. The repo contains the flattened master and the separate expression archive only. The expression archive is not a substitute for the component-source archive.
+- Artwork production remains blocked until the original component-source archive is made accessible again or its component files are committed to the repository. The flattened master alone cannot reveal the hidden pixels behind eyes, mouth, hair, or clothing.
