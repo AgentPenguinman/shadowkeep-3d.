@@ -73,13 +73,13 @@ canvas{display:block;width:100%;height:100%}
 
 <section class="panel">
   <h2>Expressions</h2>
-  <p class="hint">Presets are locked until all layers validate. The current feature map uses open/closed eyes and neutral/smile mouths; distinct artwork is still needed to make all nine expressions visually unique.</p>
+  <p class="hint">Presets are locked until all layers validate. Only the supplied eye and mouth files can be previewed here. The nine named expressions still need their own authored facial artwork and review; selecting a label does not yet guarantee a unique expression.</p>
   <div class="chips" id="expressions"></div>
 </section>
 
 <section class="panel">
   <h2>Layer rig</h2>
-  <p class="hint">Import full-canvas transparent PNGs at 1024 × 1536 with the exact master origin and required filenames. These imports are a local preview for this session; approved production files must later be committed under assets/elara/.</p>
+  <p class="hint">Import full-canvas transparent PNGs at 1024 × 1536 with the exact master origin and required filenames. File checks only confirm dimensions and alpha; they do not prove visual alignment, clean occlusion, or production readiness. Imports remain local to this session.</p>
   <div class="layer">
     <label for="batchLayers">Import matching layer files</label>
     <input type="file" id="batchLayers" accept="image/png" multiple>
@@ -90,7 +90,7 @@ canvas{display:block;width:100%;height:100%}
 
 <section class="panel">
   <h2>Production gate</h2>
-  <p class="hint">A valid composite must match the master with no doubled features, gaps, halos or silhouette drift. The 2.5D compositor is not a skeletal 3D model; mesh deformation requires authored geometry, pivots and weights.</p>
+  <p class="hint">Production approval requires a neutral composite that matches the master with no doubled features, gaps, halos or silhouette drift. File checks are not visual approval. Deformable 2D rigging additionally requires authored meshes, pivots, and weights.</p>
   <div class="row">
     <button class="btn" id="fit" type="button">Fit character</button>
     <button class="btn" id="toggleGuide" type="button">Show rig guide</button>
@@ -150,7 +150,7 @@ function buildLayerInputs() {
     label.htmlFor = 'layer-' + def.key;
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/png,image/webp';
+    input.accept = 'image/png';
     input.id = 'layer-' + def.key;
     input.dataset.slot = def.key;
     label.htmlFor = input.id;
