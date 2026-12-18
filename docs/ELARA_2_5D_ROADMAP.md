@@ -3,17 +3,28 @@
 ## Product goal
 Build a polished, mobile-first 2.5D character studio for the approved Elara Voss design. The approved master artwork is the identity source of truth. Preserve her face, hair silhouette, palette, costume, proportions, and illustration finish. Do not substitute procedural geometry or claim a flat image is a deformable character rig.
 
-## Current verified baseline
-- Studio entry: `/elara-2d-studio.html`
-- Master artwork: `/elara_master.png` (expected 1024 × 1536)
-- Existing compositor: `/elara-rig.js`
-- Layer specification: `/assets/elara/README.md`
-- Nine required aligned transparent layers are specified but are not yet present as validated production assets.
-- The current studio preview provides master-image display, restrained idle motion, pointer parallax, lighting controls, expression labels, and manual layer upload slots. It is a prototype, not a finished 2.5D rig.
+## Current verified baseline — 2026-12-18
+- Primary studio: [elara-2d-studio.html](../elara-2d-studio.html)
+- Approved master: `/elara_master.png` (1024 × 1536 RGBA PNG)
+- Shared compositor: `/elara-rig.js`
+- Layer requirements: `/assets/elara/README.md`
+- Reconstruction rules: `/docs/ELARA_RECONSTRUCTION_SPEC.md`
+- Source audit: `/docs/ELARA_ARTWORK_SOURCE_AUDIT.md`
+- The studio now imports the shared compositor. It auto-loads the master from the repository and displays it as a static fallback.
+- The compositor validates full-canvas dimensions and transparent alpha before accepting a layer. Expressions and layered animation remain locked until all nine registered layers are present.
+- Local layer imports are session-only previews. Production files must be committed under `assets/elara/` before they persist across visits.
+- **No production cutout layers are currently present.** The expression ZIP contains portrait references, not the nine required cutouts. No editable layered source was supplied.
+- The live GitHub Pages build was triggered by the integration merge. A browser/device smoke test is still required before declaring the page visually accepted.
+
+## Current runtime behavior
+- With no valid layer pack, the studio shows the approved master image without applying fake facial overlays or pretending that the flattened art is deformable.
+- With all nine valid layers, the compositor can render registered layers, switch the currently supported eye/mouth combinations, schedule blinks, apply mild whole-character idle pulse, and use depth-based pointer parallax.
+- The nine named expression presets currently map to only two eye states and two mouth states. Several therefore share a feature combination. Unique brows, blush, eye shapes, and mouth artwork are still required for nine genuinely distinct expressions.
+- Torso breathing, independent hair sway, and mesh deformation are not complete. They require reviewed pivots, adequate hidden overlap, and eventually authored geometry/weights.
 
 ## Production gates (in order)
 
-### Gate 1 — Artwork integrity
+### Gate 1 — Artwork integrity (BLOCKED)
 Deliver nine full-canvas transparent PNGs at exactly 1024 × 1536, all registered to the master origin:
 1. back-hair.png
 2. body.png
@@ -27,33 +38,34 @@ Deliver nine full-canvas transparent PNGs at exactly 1024 × 1536, all registere
 
 Acceptance: real alpha channel; no matte/checkerboard; no cropped canvas; no visible seams at rest; hidden overlap behind occluding parts; no redesign or identity drift. Do not fabricate missing pixels or treat rough automated masks as approved final art. Record uncertain areas for review.
 
-### Gate 2 — Rig correctness
-- Load layers by stable manifest and report missing/invalid assets.
-- Validate dimensions and alpha before enabling the production rig.
-- Render in documented z-order with mutually exclusive eye and mouth states.
-- Add a safe blink scheduler, expression selection, and deterministic pause/reset.
-- Add mesh/bone deformation only after the source layers and overlap regions pass review.
-- Keep a flat-master fallback and clearly label it as fallback.
+The available master is flattened. Visible pixels can be separated, but occluded pixels cannot be recovered exactly from that file. Any hidden-region reconstruction must be labeled as reconstruction and reviewed before production use.
 
-### Gate 3 — Animation quality
-- Add subtle breathing with torso pivot and stable shoulder/neck overlaps.
-- Add separate rear/front hair motion with restrained amplitude and no detached-looking roots.
-- Add blink timing and expression transitions.
-- Provide pause, reduced-motion, and reset controls.
+### Gate 2 — Rig correctness (CODE FOUNDATION MERGED; ASSET VALIDATION PENDING)
+- Load layers by stable manifest and report missing/invalid assets.
+- Validate dimensions and alpha before enabling the layered compositor.
+- Render in documented z-order with mutually exclusive eye and mouth states.
+- Add safe blink scheduling, expression selection, pause/reduced-motion behavior, and a flat-master fallback.
+- Add mesh/bone deformation only after source layers, pivots, and overlap regions pass review.
+
+### Gate 3 — Animation quality (PARTIAL)
+- Current foundation: blink scheduling, mild global idle pulse, depth-based pointer parallax, and reduced-motion support.
+- Remaining: subtle torso breathing with a reviewed torso pivot; independent rear/front hair motion with stable roots; expression transitions; additional facial feature art.
 - Avoid scaling the entire character as a substitute for body deformation.
 
-### Gate 4 — Studio and mobile performance
+### Gate 4 — Studio and mobile performance (CODE INTEGRATION MERGED; DEVICE QA PENDING)
 - Preserve iPhone-sized touch targets and responsive layout.
 - Add layer/rig readiness diagnostics and clear recovery messages.
 - Keep rendering resolution bounded by device pixel ratio and avoid unnecessary allocations per frame.
-- Test portrait layout, browser resize/orientation, touch input, and long-running animation.
-- Keep upload/import workflow optional once production assets are hosted in the repository.
+- Test portrait layout, browser resize/orientation, touch input, page visibility, and long-running animation on iPhone Safari/Brave.
+- Keep import workflow optional once production assets are hosted in the repository.
 
 ## Expression set
 Aloof, Serene, Playful, Joyful, Embarrassed, Pouty, Cold Glance, Fierce, Shy.
 
 ## Definition of done
-A new user can open the GitHub Pages studio on an iPhone without re-uploading the master image; see the approved Elara identity; select expressions; observe believable, subtle layered motion; pause/reset; and receive honest diagnostics if an asset is missing. No feature may be described as functional unless its underlying assets and behavior are present.
+For the 2.5D studio: a new user can open the GitHub Pages studio on an iPhone without re-uploading the master image; see the approved Elara identity; use nine visually distinct expressions; observe believable, pivot-aware layered motion; pause/reset; and receive honest diagnostics if an asset is missing. No feature may be described as functional unless its underlying assets and behavior are present.
+
+The separate 3D target is not complete until a real authored and rigged GLB, editable source scene, embedded animations/morph targets, and mobile validation capture pass the requirements in `ELARA_VOSS_ASSET_SPEC.md`.
 
 ## Collaboration rules
 - Each workstream uses its own branch listed in `ELARA_WORKSTREAMS.md`.
