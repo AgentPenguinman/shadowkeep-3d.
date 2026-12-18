@@ -186,8 +186,8 @@ export class ElaraRig {
     };
     this.lastReadiness = snapshot;
     this.onReadiness(snapshot);
-    if (this.layeredReady) this.setStatus('LAYERED ARTWORK VALIDATED · 9/9 READY');
-    else this.setStatus('MASTER FALLBACK ACTIVE · ' + this.layers.size + '/9 VALID LAYERS · ' + missing.length + ' NEEDED');
+    if (this.layeredReady) this.setStatus('9/9 FILE CHECKS PASSED · VISUAL REGISTRATION REVIEW REQUIRED · MESH RIG NOT YET AUTHORED');
+    else this.setStatus('MASTER FALLBACK ACTIVE · ' + this.layers.size + '/9 FILE CHECKS PASSED · ' + missing.length + ' NEEDED');
     if (this.layeredReady && !this.playing) this.start();
   }
 
