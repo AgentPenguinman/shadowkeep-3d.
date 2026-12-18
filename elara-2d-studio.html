@@ -78,10 +78,10 @@ canvas{display:block;width:100%;height:100%}
 
 <section class="panel">
   <h2>Layer rig</h2>
-  <p class="hint">Import full-canvas transparent files at 1024 × 1536 with the exact master origin. These imports are a local preview for this session; approved production files must later be committed under assets/elara/.</p>
+  <p class="hint">Import full-canvas transparent PNGs at 1024 × 1536 with the exact master origin and required filenames. These imports are a local preview for this session; approved production files must later be committed under assets/elara/.</p>
   <div class="layer">
     <label for="batchLayers">Import matching layer files</label>
-    <input type="file" id="batchLayers" accept="image/png,image/webp" multiple>
+    <input type="file" id="batchLayers" accept="image/png" multiple>
   </div>
   <p class="hint">Batch import matches the nine required filenames automatically. You can still replace an individual layer below.</p>
   <div id="layers"></div>
