@@ -64,7 +64,6 @@ export class ElaraRig {
     this.pointer = { x: 0, y: 0 };
     this.parallaxStrength = 0.35;
     this.motion = { idlePulse: 0.25, reduced: false };
-    this.pivots = options.pivots || null;
     this.lastReadiness = null;
   }
 
@@ -216,11 +215,6 @@ export class ElaraRig {
     this.draw();
   }
 
-  setPivots(pivots) {
-    this.pivots = pivots && typeof pivots === 'object' ? pivots : null;
-    this.draw();
-  }
-
   setReducedMotion(enabled) {
     this.setMotion({ reduced: Boolean(enabled) });
   }
@@ -305,6 +299,8 @@ export class ElaraRig {
     const eyesKey = now < this.blinkUntil ? 'eyesClosed' : expression.eyes;
     const mouthKey = expression.mouth;
 
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.save();
     ctx.translate(originX, originY);
     ctx.translate(this.expectedWidth / 2, this.expectedHeight / 2);
