@@ -40,3 +40,14 @@ test('idle pose remains finite and reset restores bind pose', () => {
     assert.ok(Math.abs(reset[i].y - rig.vertices[i].y) < 1e-8);
   }
 });
+
+
+test('pointer parallax is bounded and returns to neutral', () => {
+  const rig = createElaraMasterPuppet({ width: 1024, height: 1536 }, {});
+  poseElaraMasterPuppet(rig, 0, 0, { x: 8, y: -8 }, 1);
+  assert.equal(rig.bones[0].x, 3.5);
+  assert.equal(rig.bones[0].y, -2.5);
+  poseElaraMasterPuppet(rig, 0, 0, { x: 0, y: 0 }, 1);
+  assert.equal(rig.bones[0].x, 0);
+  assert.equal(rig.bones[0].y, 0);
+});
