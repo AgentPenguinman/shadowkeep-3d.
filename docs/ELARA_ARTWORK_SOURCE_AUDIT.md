@@ -32,3 +32,17 @@ If no layered source exists, use the master plus expression portraits as visual 
 - Composite all layers in z-order and compare against the master at rest.
 - Check seams, halos, missing pixels, and hidden overlap.
 - Only then enable layered-ready status in the studio.
+
+
+## Additional source check — private reference repository
+The private `AgentPenguinman/harem-chat` repository contains `IMG_5599.png` and `IMG_5600.png`. Both are 1125 × 2436 RGB screenshots of the Draw Things interface, not clean character exports. The comparison note in that repository confirms they contain interface chrome, prompt text, checkerboard canvas, and partial neighboring content. They are not suitable for production cutouts or as rig layers.
+
+The comparison note also confirms the approved master remains the canonical identity reference. The two screenshots show outfit and face drift and must not replace the master.
+
+## Current source inventory conclusion
+No editable layered source or clean source cutouts have been found in the inspected repository contents so far. The current assets are:
+- approved master image;
+- nine expression reference PNGs in the ZIP archive;
+- two Draw Things UI screenshots in the private reference repository.
+
+This is not enough to produce clean, reviewable anatomy layers without reconstruction. The project must not label the rig as production-layer-ready until the required source material is supplied or a manually reconstructed layer pack is reviewed.
