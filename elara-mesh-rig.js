@@ -33,15 +33,34 @@ function normalizeWeights(weights, boneCount) {
   return [...merged].map(([bone, weight]) => ({ bone, weight: weight / total }));
 }
 
-function transformPoint(point, bone) {
+function boneMatrix(bone) {
   const angle = finite(Number(bone.rotation || 0), 'bone rotation');
   const c = Math.cos(angle);
   const s = Math.sin(angle);
-  const x = point.x - bone.pivot.x;
-  const y = point.y - bone.pivot.y;
+  const px = bone.pivot.x;
+  const py = bone.pivot.y;
   return {
-    x: bone.pivot.x + x * c - y * s + Number(bone.x || 0),
-    y: bone.pivot.y + x * s + y * c + Number(bone.y || 0)
+    a: c, b: s, c: -s, d: c,
+    e: px + Number(bone.x || 0) - c * px + s * py,
+    f: py + Number(bone.y || 0) - s * px - c * py
+  };
+}
+
+function multiplyMatrix(parent, local) {
+  return {
+    a: parent.a * local.a + parent.c * local.b,
+    b: parent.b * local.a + parent.d * local.b,
+    c: parent.a * local.c + parent.c * local.d,
+    d: parent.b * local.c + parent.d * local.d,
+    e: parent.a * local.e + parent.c * local.f + parent.e,
+    f: parent.b * local.e + parent.d * local.f + parent.f
+  };
+}
+
+function applyMatrix(point, matrix) {
+  return {
+    x: matrix.a * point.x + matrix.c * point.y + matrix.e,
+    y: matrix.b * point.x + matrix.d * point.y + matrix.f
   };
 }
 
@@ -123,12 +142,15 @@ export class ElaraMeshRig {
   }
 
   deform() {
+    const world = this.bones.map((bone, index) => {
+      const local = boneMatrix(bone);
+      return bone.parent == null ? local : multiplyMatrix(world[index === 0 ? 0 : bone.parent], local);
+    });
     this.deformed = this.vertices.map(vertex => {
       let x = 0;
       let y = 0;
       for (const influence of vertex.weights) {
-        const bone = this.bones[influence.bone];
-        const point = transformPoint(vertex.bind, bone);
+        const point = applyMatrix(vertex.bind, world[influence.bone]);
         x += point.x * influence.weight;
         y += point.y * influence.weight;
       }
@@ -156,7 +178,7 @@ export class ElaraMeshRig {
       ctx.lineTo(target[2].x, target[2].y);
       ctx.closePath();
       ctx.clip();
-      ctx.setTransform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+      ctx.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
       ctx.drawImage(image, 0, 0);
       ctx.restore();
     }
