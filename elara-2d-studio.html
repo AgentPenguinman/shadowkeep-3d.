@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b12">
+<title>Elara Voss — 2.5D Character Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#151824;--line:#39394a;--gold:#d3ad72;--ink:#f5eee3;--muted:#aaa7b4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:16px 15px 12px;color:var(--gold);letter-spacing:.15em;font-size:11px}header small{display:block;color:var(--muted);letter-spacing:.03em;margin-top:5px}
+main{max-width:1100px;margin:auto;padding:0 10px 22px;display:grid;gap:11px}
+.stage{height:56vh;min-height:360px;max-height:720px;position:relative;overflow:hidden;border:1px solid #695438;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#29283b 0,#141522 45%,#080a11 100%);touch-action:pan-y}
+canvas{display:block;width:100%;height:100%}.stageTag{position:absolute;top:11px;left:12px;padding:6px 8px;border:1px solid #756044;border-radius:7px;background:#0b0d16c9;color:#e8c990;font-size:9px;letter-spacing:.12em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.panel h2{font:19px Georgia,serif;margin:0 0 7px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 10px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn,.chip{background:#252536;color:#f0e6d6;border:1px solid #4b4855;border-radius:9px;padding:9px 11px;min-height:38px;font-size:11px}.btn.primary{background:#493a27;border-color:var(--gold)}.btn:active,.chip:active{transform:scale(.98)}
+.control{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin:10px 0}.control label{font-size:11px;color:#e7d5b6}.control output{font-size:11px;color:var(--gold)}.control input{grid-column:1/-1;width:100%;accent-color:var(--gold)}
+.chips{display:flex;gap:6px;overflow:auto;padding:2px 0 5px}.chip{white-space:nowrap}
+.layer{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #343443;font-size:11px}.layer:last-child{border:0}.layer input[type=file]{max-width:165px;font-size:10px;color:var(--muted)}
+.status{font-size:11px;line-height:1.5;color:#e8c990;background:#0b0d15;border:1px solid #51432f;padding:10px;border-radius:9px;margin-top:8px}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);align-items:start}.stage{height:78vh;position:sticky;top:10px;grid-row:span 4}.controls{grid-column:2}}
+</style>
+</head>
+<body>
+<header>VANGUARD / ELARA VOSS <small>2.5D CHARACTER STUDIO · MOBILE-FIRST PROTOTYPE</small></header>
+<main>
+<section class="stage"><canvas id="stage" width="900" height="1200"></canvas><div class="stageTag">MASTER IDENTITY · LIVE PREVIEW</div></section>
+<div class="controls">
+<section class="panel"><h2>Character motion</h2><p class="hint">A restrained idle, layered parallax and lighting stage. Real part-by-part deformation becomes active as clean, registered transparent layers are supplied.</p>
+<div class="row"><button class="btn primary" id="idle">Ⅱ Pause idle</button><button class="btn" id="recenter">Recenter view</button><button class="btn" id="reset">Reset settings</button></div>
+<div class="control"><label for="depth">Parallax strength</label><output id="depthOut">35%</output><input id="depth" type="range" min="0" max="100" value="35"></div>
+<div class="control"><label for="breath">Breathing motion</label><output id="breathOut">35%</output><input id="breath" type="range" min="0" max="100" value="35"></div>
+<div class="control"><label for="light">Dimensional lighting</label><output id="lightOut">45%</output><input id="light" type="range" min="0" max="100" value="45"></div>
+<div class="status" id="status" role="status" aria-live="polite">Loading approved Elara master artwork…</div>
+</section>
+<section class="panel"><h2>Expressions</h2><p class="hint">Expression overlays are optional. Only use clean, registered feature layers; do not overlay cropped eyes or mouths on the flattened master because it will double the features.</p><div class="chips" id="expressions"></div></section>
+<section class="panel"><h2>Layer rig</h2><p class="hint">Import full-canvas transparent PNGs at 1024 × 1536 with the same master origin. These slots are ready for production cutouts; no provisional extraction is substituted.</p><div id="layers"></div></section>
+<section class="panel"><h2>Next production gate</h2><p class="hint">The approved master is loaded as the identity reference. Before mesh deformation, the face must be separated cleanly from its eyes, brows and mouth, then hair and clothing occlusion must be validated. The earlier draft cutouts are not rig-ready.</p><div class="row"><button class="btn" id="full">Fit character</button><button class="btn" id="toggleGuide">Show rig guide</button></div></section>
+</div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:true});
+const $=id=>document.getElementById(id);
+const slots=[['backHair','Rear hair'],['body','Body / uniform'],['face','Clean face base'],['eyesOpen','Eyes open'],['eyesClosed','Eyes closed'],['mouthNeutral','Neutral mouth'],['mouthSmile','Smile mouth'],['coatFront','Foreground coat'],['frontHair','Front hair']];
+const layers=new Map();let master=null,playing=true,guide=false,t0=performance.now(),pointer={x:0,y:0},target={x:0,y:0},fitScale=1;
+let settings={depth:35,breath:35,light:45};
+const expressions=['Aloof','Serene','Playful','Joyful','Embarrassed','Pouty','Cold Glance','Fierce','Shy'];
+const status=s=>$('status').textContent=s;
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.8);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);draw(performance.now())}
+function draw(now){
+ const w=canvas.clientWidth||450,h=canvas.clientHeight||650;ctx.clearRect(0,0,w,h);
+ const t=(now-t0)/1000, breath=playing?Math.sin(t*1.55)*settings.breath/100:0;
+ pointer.x+=(target.x-pointer.x)*.055;pointer.y+=(target.y-pointer.y)*.055;
+ const px=pointer.x*settings.depth/100*13,py=pointer.y*settings.depth/100*13;
+ if(master){
+  const s=Math.min(w/master.naturalWidth,h/master.naturalHeight)*.94;fitScale=s;
+  const dw=master.naturalWidth*s,dh=master.naturalHeight*s;
+  const bob=breath*2.2;
+  ctx.save();ctx.translate((w-dw)/2+px,(h-dh)/2+py+bob);ctx.scale(s*(1+breath*.002),s*(1-breath*.003));
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(master,0,0);
+  for(const [key,item] of layers){if(!item.visible)continue;ctx.save();const sway=(key==='backHair'||key==='frontHair')&&playing?Math.sin(t*1.1+(key==='frontHair'?1:0))*0.008:0;ctx.translate(master.naturalWidth/2,master.naturalHeight/2);ctx.rotate(sway);ctx.translate(-master.naturalWidth/2,-master.naturalHeight/2);ctx.drawImage(item.img,0,0);ctx.restore()}
+  ctx.restore();
+  if(settings.light>0){const g=ctx.createRadialGradient(w*.35+px*.5,h*.23+py*.5,5,w*.5,h*.48,Math.max(w,h)*.75);g.addColorStop(0,'rgba(255,224,174,'+(settings.light/100*.10)+')');g.addColorStop(.55,'rgba(116,151,220,'+(settings.light/100*.025)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+  if(guide){ctx.strokeStyle='rgba(224,190,130,.45)';ctx.setLineDash([5,6]);ctx.strokeRect((w-dw)/2+px,(h-dh)/2+py,dw,dh);ctx.setLineDash([])}
+ }else{
+  ctx.fillStyle='#e8c990';ctx.textAlign='center';ctx.font='15px system-ui';ctx.fillText('Elara master image not found',w/2,h/2-8);ctx.font='11px system-ui';ctx.fillStyle='#aaa7b4';ctx.fillText('Check elara_master.png in the repository root',w/2,h/2+18)
+ }
+}
+function loop(now){draw(now);requestAnimationFrame(loop)}
+function setSlider(id,key){$(id).addEventListener('input',e=>{settings[key]=Number(e.target.value);$(id+'Out').textContent=e.target.value+'%';draw(performance.now())})}
+setSlider('depth','depth');setSlider('breath','breath');setSlider('light','light');
+$('idle').onclick=()=>{playing=!playing;$('idle').textContent=playing?'Ⅱ Pause idle':'▶ Play idle';if(playing)t0=performance.now()};
+$('recenter').onclick=()=>{target={x:0,y:0};status('VIEW RECENTERED')};
+$('reset').onclick=()=>{settings={depth:35,breath:35,light:45};for(const [id,key] of [['depth','depth'],['breath','breath'],['light','light']]){$(id).value=settings[key];$(id+'Out').textContent=settings[key]+'%'}target={x:0,y:0};playing=true;$('idle').textContent='Ⅱ Pause idle';status('STUDIO SETTINGS RESET')};
+$('full').onclick=()=>{target={x:0,y:0};draw(performance.now());status('CHARACTER FIT TO VIEWPORT')};
+$('toggleGuide').onclick=()=>{guide=!guide;$('toggleGuide').textContent=guide?'Hide rig guide':'Show rig guide';draw(performance.now())};
+canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();target.x=((e.clientX-r.left)/r.width-.5)*2;target.y=((e.clientY-r.top)/r.height-.5)*2});
+canvas.addEventListener('pointerleave',()=>{target={x:0,y:0}});
+$('expressions').innerHTML=expressions.map(n=>'<button class="chip" type="button">'+n+'</button>').join('');
+$('expressions').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')status(e.target.textContent.toUpperCase()+' · A CLEAN FEATURE LAYER IS REQUIRED BEFORE THIS EXPRESSION CAN BE APPLIED')});
+$('layers').innerHTML=slots.map(([key,label])=>'<div class="layer"><span>'+label+'</span><input type="file" accept="image/png,image/webp" data-slot="'+key+'"></div>').join('');
+$('layers').addEventListener('change',e=>{
+ const key=e.target.dataset.slot,file=e.target.files&&e.target.files[0];if(!key||!file)return;
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{if(img.naturalWidth!==1024||img.naturalHeight!==1536){URL.revokeObjectURL(url);status('REJECTED '+file.name+' · EXPECTED 1024 × 1536 FULL-CANVAS PNG');return}
+ const old=layers.get(key);if(old)URL.revokeObjectURL(old.url);layers.set(key,{img,url,visible:true});status(labelFor(key)+' LOADED · '+img.naturalWidth+' × '+img.naturalHeight);draw(performance.now())
+ };
+ img.onerror=()=>{URL.revokeObjectURL(url);status('COULD NOT READ '+file.name)};img.src=url;
+});
+function labelFor(key){return slots.find(x=>x[0]===key)?.[1]||key}
+const masterImg=new Image();masterImg.onload=()=>{master=masterImg;status('APPROVED MASTER LOADED · '+master.naturalWidth+' × '+master.naturalHeight+' · LAYERED RIG WAITING FOR VALIDATED CUTOUTS');draw(performance.now())};masterImg.onerror=()=>status('MASTER IMAGE COULD NOT LOAD · CHECK REPOSITORY ROOT PATH');masterImg.src='./elara_master.png';
+if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
+resize();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
