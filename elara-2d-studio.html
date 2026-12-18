@@ -79,6 +79,11 @@ canvas{display:block;width:100%;height:100%}
 <section class="panel">
   <h2>Layer rig</h2>
   <p class="hint">Import full-canvas transparent files at 1024 × 1536 with the exact master origin. These imports are a local preview for this session; approved production files must later be committed under assets/elara/.</p>
+  <div class="layer">
+    <label for="batchLayers">Import matching layer files</label>
+    <input type="file" id="batchLayers" accept="image/png,image/webp" multiple>
+  </div>
+  <p class="hint">Batch import matches the nine required filenames automatically. You can still replace an individual layer below.</p>
   <div id="layers"></div>
 </section>
 
@@ -219,6 +224,31 @@ $('expressions').addEventListener('click', event => {
   if (!rig.setExpression(name)) return;
   document.querySelectorAll('[data-expression]').forEach(item => item.classList.toggle('active', item === button));
   status('EXPRESSION PRESET SELECTED · ' + button.textContent.toUpperCase());
+});
+
+$('batchLayers').addEventListener('change', async event => {
+  const files = Array.from(event.target.files || []);
+  if (!files.length) return;
+  const matches = files.map(file => ({
+    file,
+    def: rig.definitions.find(item => item.file.toLowerCase() === file.name.toLowerCase())
+  }));
+  const recognized = matches.filter(item => item.def);
+  if (!recognized.length) {
+    status('NO MATCHING LAYER FILENAMES · USE THE EXACT NAMES LISTED IN THE ASSET SPEC');
+    event.target.value = '';
+    return;
+  }
+  status('IMPORTING ' + recognized.length + ' MATCHING LAYER FILES…');
+  const results = await Promise.all(recognized.map(item => rig.setLayerFile(item.def.key, item.file)));
+  const accepted = results.filter(result => result.valid).length;
+  const rejected = results.filter(result => !result.valid);
+  if (rejected.length) {
+    status('BATCH IMPORT · ' + accepted + ' ACCEPTED · ' + rejected.length + ' REJECTED · ' + rejected[0].reason);
+  } else {
+    status('BATCH IMPORT COMPLETE · ' + accepted + ' LAYERS ACCEPTED · ' + rig.layers.size + '/9 REGISTERED');
+  }
+  event.target.value = '';
 });
 
 $('layers').addEventListener('change', async event => {
