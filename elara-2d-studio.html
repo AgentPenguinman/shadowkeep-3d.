@@ -45,19 +45,19 @@ canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
-<header>VANGUARD / ELARA VOSS <small>2.5D CHARACTER STUDIO · REGISTERED LAYER COMPOSITOR</small></header>
+<header>VANGUARD / ELARA VOSS <small>2.5D CHARACTER STUDIO · MASTER-IMAGE WEIGHTED PUPPET</small></header>
 <main>
 <section class="stage" id="stage">
   <canvas id="preview" aria-label="Elara Voss character preview"></canvas>
   <div class="stageLight" id="stageLight"></div>
   <div class="stageGuide" id="stageGuide"></div>
-  <div class="stageTag">APPROVED MASTER · LAYERED RIG WHEN VALIDATED</div>
+  <div class="stageTag">APPROVED MASTER · WEIGHTED MESH PREVIEW</div>
 </section>
 
 <div class="controls">
 <section class="panel">
   <h2>Character motion</h2>
-  <p class="hint">The approved master remains static until all nine registered transparent layers are valid. Layer depth and subtle idle motion activate only after validation.</p>
+  <p class="hint">The approved master now runs on a conservative weighted 2D mesh puppet. This is a single-image deformation fallback, not separated artwork; expression replacement and independent hair/coat motion remain unavailable until registered layers are built.</p>
   <div class="row">
     <button class="btn primary" id="idle" type="button">Ⅱ Pause idle</button>
     <button class="btn" id="recenter" type="button">Recenter view</button>
@@ -73,7 +73,7 @@ canvas{display:block;width:100%;height:100%}
 
 <section class="panel">
   <h2>Expressions</h2>
-  <p class="hint">Presets are locked until all layers validate. Only the supplied eye and mouth files can be previewed here. The nine named expressions still need their own authored facial artwork and review; selecting a label does not yet guarantee a unique expression.</p>
+  <p class="hint">Expression presets remain locked because the supplied face/eye/mouth donors do not register cleanly to the master. The mesh preview preserves the approved master facial artwork. The nine named expressions still need their own authored facial artwork and review; selecting a label does not yet guarantee a unique expression.</p>
   <div class="chips" id="expressions"></div>
 </section>
 
@@ -90,7 +90,7 @@ canvas{display:block;width:100%;height:100%}
 
 <section class="panel">
   <h2>Production gate</h2>
-  <p class="hint">Production approval requires a neutral composite that matches the master with no doubled features, gaps, halos or silhouette drift. File checks are not visual approval. Deformable 2D rigging additionally requires authored meshes, pivots, and weights.</p>
+  <p class="hint">The current weighted mesh deforms the approved master as one image with restrained motion. It is an operational puppet preview, not the final NIKKE-quality separated-layer rig. Final approval still requires independent artwork layers, clean occlusion, expression art, and deformation QA.</p>
   <div class="row">
     <button class="btn" id="fit" type="button">Fit character</button>
     <button class="btn" id="toggleGuide" type="button">Show rig guide</button>
@@ -124,7 +124,7 @@ function updateReadiness(state) {
   document.querySelectorAll('[data-expression]').forEach(button => {
     button.disabled = !state.ready;
   });
-  $('idle').disabled = !state.ready || reducedMotionActive;
+  $('idle').disabled = (!state.ready && !rig.master) || reducedMotionActive;
 }
 
 function buildExpressions() {
@@ -188,10 +188,10 @@ function syncReducedMotion() {
   rig.setReducedMotion(enabled);
   $('reducedMotion').textContent = enabled ? 'Reduced motion: On' : 'Reduced motion: Off';
   $('reducedMotion').setAttribute('aria-pressed', String(enabled));
-  $('idle').disabled = !rig.layeredReady || enabled;
+  $('idle').disabled = (!rig.layeredReady && !rig.master) || enabled;
   $('idle').textContent = enabled ? 'Reduced motion active' : (userPaused ? '▶ Resume idle' : 'Ⅱ Pause idle');
   if (enabled) rig.stop();
-  else if (!userPaused && rig.layeredReady) rig.start();
+  else if (!userPaused && (rig.layeredReady || rig.master)) rig.start();
 }
 $('reducedMotion').addEventListener('click', () => {
   manualReducedMotion = !manualReducedMotion;
@@ -298,7 +298,7 @@ else window.addEventListener('resize', resize);
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) rig.stop();
-  else if (!userPaused && rig.layeredReady) rig.start();
+  else if (!userPaused && (rig.layeredReady || rig.master)) rig.start();
 });
 
 try {
