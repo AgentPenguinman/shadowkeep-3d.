@@ -6,93 +6,267 @@
 <meta name="theme-color" content="#090b12">
 <title>Elara Voss — 2.5D Character Studio</title>
 <style>
-:root{color-scheme:dark;--bg:#090b12;--panel:#151824;--line:#39394a;--gold:#d3ad72;--ink:#f5eee3;--muted:#aaa7b4}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
-header{padding:16px 15px 12px;color:var(--gold);letter-spacing:.15em;font-size:11px}header small{display:block;color:var(--muted);letter-spacing:.03em;margin-top:5px}
+:root{color-scheme:dark;--bg:#090b12;--panel:#151824;--line:#39394a;--gold:#d3ad72;--ink:#f5eee3;--muted:#aaa7b4;--good:#9fc8a8;--warn:#e8c990}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,-apple-system,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:16px 15px 12px;color:var(--gold);letter-spacing:.15em;font-size:11px}
+header small{display:block;color:var(--muted);letter-spacing:.03em;margin-top:5px}
 main{max-width:1100px;margin:auto;padding:0 10px 22px;display:grid;gap:11px}
 .stage{height:56vh;min-height:360px;max-height:720px;position:relative;overflow:hidden;border:1px solid #695438;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#29283b 0,#141522 45%,#080a11 100%);touch-action:pan-y}
-canvas{display:block;width:100%;height:100%}.stageTag{position:absolute;top:11px;left:12px;padding:6px 8px;border:1px solid #756044;border-radius:7px;background:#0b0d16c9;color:#e8c990;font-size:9px;letter-spacing:.12em}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}.panel h2{font:19px Georgia,serif;margin:0 0 7px}.hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 10px}
-.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.btn,.chip{background:#252536;color:#f0e6d6;border:1px solid #4b4855;border-radius:9px;padding:9px 11px;min-height:38px;font-size:11px}.btn.primary{background:#493a27;border-color:var(--gold)}.btn:active,.chip:active{transform:scale(.98)}
-.control{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin:10px 0}.control label{font-size:11px;color:#e7d5b6}.control output{font-size:11px;color:var(--gold)}.control input{grid-column:1/-1;width:100%;accent-color:var(--gold)}
-.chips{display:flex;gap:6px;overflow:auto;padding:2px 0 5px}.chip{white-space:nowrap}
-.layer{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #343443;font-size:11px}.layer:last-child{border:0}.layer input[type=file]{max-width:165px;font-size:10px;color:var(--muted)}
-.status{font-size:11px;line-height:1.5;color:#e8c990;background:#0b0d15;border:1px solid #51432f;padding:10px;border-radius:9px;margin-top:8px}
+canvas{display:block;width:100%;height:100%}
+.stageTag{position:absolute;top:11px;left:12px;padding:6px 8px;border:1px solid #756044;border-radius:7px;background:#0b0d16c9;color:#e8c990;font-size:9px;letter-spacing:.12em;pointer-events:none}
+.stageLight{position:absolute;inset:0;pointer-events:none;opacity:.45;background:radial-gradient(ellipse at 35% 23%,rgba(255,224,174,.15),rgba(116,151,220,.035) 55%,transparent 78%)}
+.stageGuide{position:absolute;inset:8px;border:1px dashed #e8c99088;border-radius:10px;pointer-events:none;display:none}
+.stageGuide.visible{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px}
+.panel h2{font:19px Georgia,serif;margin:0 0 7px}
+.hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 10px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.btn,.chip{background:#252536;color:#f0e6d6;border:1px solid #4b4855;border-radius:9px;padding:10px 12px;min-height:42px;font-size:11px}
+.btn.primary{background:#493a27;border-color:var(--gold)}
+.btn:active,.chip:active{transform:scale(.98)}
+.btn:disabled,.chip:disabled{opacity:.42;filter:saturate(.55)}
+.control{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin:12px 0}
+.control label{font-size:11px;color:#e7d5b6}
+.control output{font-size:11px;color:var(--gold);font-variant-numeric:tabular-nums}
+.control input{grid-column:1/-1;width:100%;accent-color:var(--gold);min-height:24px}
+.chips{display:flex;gap:6px;overflow:auto;padding:2px 0 5px;scrollbar-width:thin}
+.chip{white-space:nowrap}
+.chip.active{border-color:var(--gold);background:#493a27}
+.layer{display:grid;grid-template-columns:minmax(90px,1fr) minmax(130px,1.2fr);gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #343443;font-size:11px}
+.layer:last-child{border:0}
+.layer input[type=file]{width:100%;max-width:100%;font-size:10px;color:var(--muted)}
+.status{font-size:11px;line-height:1.5;color:var(--warn);background:#0b0d15;border:1px solid #51432f;padding:10px;border-radius:9px;margin-top:8px}
+.status.good{color:var(--good);border-color:#385441}
+.stateLine{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 0;font-size:11px;color:var(--muted)}
+.stateLine strong{color:var(--gold);font-weight:600}
 @media(min-width:820px){main{grid-template-columns:minmax(0,1.35fr) minmax(300px,.8fr);align-items:start}.stage{height:78vh;position:sticky;top:10px;grid-row:span 4}.controls{grid-column:2}}
+@media(prefers-reduced-motion:reduce){.btn:active,.chip:active{transform:none}}
 </style>
 </head>
 <body>
-<header>VANGUARD / ELARA VOSS <small>2.5D CHARACTER STUDIO · MOBILE-FIRST PROTOTYPE</small></header>
+<header>VANGUARD / ELARA VOSS <small>2.5D CHARACTER STUDIO · REGISTERED LAYER COMPOSITOR</small></header>
 <main>
-<section class="stage"><canvas id="stage" width="900" height="1200"></canvas><div class="stageTag">MASTER IDENTITY · LIVE PREVIEW</div></section>
-<div class="controls">
-<section class="panel"><h2>Character motion</h2><p class="hint">A restrained idle, layered parallax and lighting stage. Real part-by-part deformation becomes active as clean, registered transparent layers are supplied.</p>
-<div class="row"><button class="btn primary" id="idle">Ⅱ Pause idle</button><button class="btn" id="recenter">Recenter view</button><button class="btn" id="reset">Reset settings</button></div>
-<div class="control"><label for="depth">Parallax strength</label><output id="depthOut">35%</output><input id="depth" type="range" min="0" max="100" value="35"></div>
-<div class="control"><label for="breath">Breathing motion</label><output id="breathOut">35%</output><input id="breath" type="range" min="0" max="100" value="35"></div>
-<div class="control"><label for="light">Dimensional lighting</label><output id="lightOut">45%</output><input id="light" type="range" min="0" max="100" value="45"></div>
-<div class="status" id="status" role="status" aria-live="polite">Loading approved Elara master artwork…</div>
+<section class="stage" id="stage">
+  <canvas id="preview" aria-label="Elara Voss character preview"></canvas>
+  <div class="stageLight" id="stageLight"></div>
+  <div class="stageGuide" id="stageGuide"></div>
+  <div class="stageTag">APPROVED MASTER · LAYERED RIG WHEN VALIDATED</div>
 </section>
-<section class="panel"><h2>Expressions</h2><p class="hint">Expression overlays are optional. Only use clean, registered feature layers; do not overlay cropped eyes or mouths on the flattened master because it will double the features.</p><div class="chips" id="expressions"></div></section>
-<section class="panel"><h2>Layer rig</h2><p class="hint">Import full-canvas transparent PNGs at 1024 × 1536 with the same master origin. These slots are ready for production cutouts; no provisional extraction is substituted.</p><div id="layers"></div></section>
-<section class="panel"><h2>Next production gate</h2><p class="hint">The approved master is loaded as the identity reference. Before mesh deformation, the face must be separated cleanly from its eyes, brows and mouth, then hair and clothing occlusion must be validated. The earlier draft cutouts are not rig-ready.</p><div class="row"><button class="btn" id="full">Fit character</button><button class="btn" id="toggleGuide">Show rig guide</button></div></section>
+
+<div class="controls">
+<section class="panel">
+  <h2>Character motion</h2>
+  <p class="hint">The approved master remains static until all nine registered transparent layers are valid. Layer depth and subtle idle motion activate only after validation.</p>
+  <div class="row">
+    <button class="btn primary" id="idle" type="button">Ⅱ Pause idle</button>
+    <button class="btn" id="recenter" type="button">Recenter view</button>
+    <button class="btn" id="reset" type="button">Reset settings</button>
+  </div>
+  <div class="control"><label for="depth">Parallax strength</label><output id="depthOut">35%</output><input id="depth" type="range" min="0" max="100" value="35"></div>
+  <div class="control"><label for="pulse">Subtle idle pulse</label><output id="pulseOut">25%</output><input id="pulse" type="range" min="0" max="100" value="25"></div>
+  <div class="control"><label for="light">Dimensional lighting</label><output id="lightOut">45%</output><input id="light" type="range" min="0" max="100" value="45"></div>
+  <div class="stateLine"><span>Layer readiness</span><strong id="layerState">Checking assets…</strong></div>
+  <div class="status" id="status" role="status" aria-live="polite">Loading approved Elara master artwork…</div>
+</section>
+
+<section class="panel">
+  <h2>Expressions</h2>
+  <p class="hint">Presets are locked until all layers validate. The current feature map uses open/closed eyes and neutral/smile mouths; distinct artwork is still needed to make all nine expressions visually unique.</p>
+  <div class="chips" id="expressions"></div>
+</section>
+
+<section class="panel">
+  <h2>Layer rig</h2>
+  <p class="hint">Import full-canvas transparent files at 1024 × 1536 with the exact master origin. These imports are a local preview for this session; approved production files must later be committed under assets/elara/.</p>
+  <div id="layers"></div>
+</section>
+
+<section class="panel">
+  <h2>Production gate</h2>
+  <p class="hint">A valid composite must match the master with no doubled features, gaps, halos or silhouette drift. The 2.5D compositor is not a skeletal 3D model; mesh deformation requires authored geometry, pivots and weights.</p>
+  <div class="row">
+    <button class="btn" id="fit" type="button">Fit character</button>
+    <button class="btn" id="toggleGuide" type="button">Show rig guide</button>
+  </div>
+</section>
 </div>
 </main>
-<script>
-(()=>{
-const canvas=document.getElementById('stage'),ctx=canvas.getContext('2d',{alpha:true});
-const $=id=>document.getElementById(id);
-const slots=[['backHair','Rear hair'],['body','Body / uniform'],['face','Clean face base'],['eyesOpen','Eyes open'],['eyesClosed','Eyes closed'],['mouthNeutral','Neutral mouth'],['mouthSmile','Smile mouth'],['coatFront','Foreground coat'],['frontHair','Front hair']];
-const layers=new Map();let master=null,playing=true,guide=false,t0=performance.now(),pointer={x:0,y:0},target={x:0,y:0},fitScale=1;
-let settings={depth:35,breath:35,light:45};
-const expressions=['Aloof','Serene','Playful','Joyful','Embarrassed','Pouty','Cold Glance','Fierce','Shy'];
-const status=s=>$('status').textContent=s;
-function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.8);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);draw(performance.now())}
-function draw(now){
- const w=canvas.clientWidth||450,h=canvas.clientHeight||650;ctx.clearRect(0,0,w,h);
- const t=(now-t0)/1000, breath=playing?Math.sin(t*1.55)*settings.breath/100:0;
- pointer.x+=(target.x-pointer.x)*.055;pointer.y+=(target.y-pointer.y)*.055;
- const px=pointer.x*settings.depth/100*13,py=pointer.y*settings.depth/100*13;
- if(master){
-  const s=Math.min(w/master.naturalWidth,h/master.naturalHeight)*.94;fitScale=s;
-  const dw=master.naturalWidth*s,dh=master.naturalHeight*s;
-  const bob=breath*2.2;
-  ctx.save();ctx.translate((w-dw)/2+px,(h-dh)/2+py+bob);ctx.scale(s*(1+breath*.002),s*(1-breath*.003));
-  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(master,0,0);
-  for(const [key,item] of layers){if(!item.visible)continue;ctx.save();const sway=(key==='backHair'||key==='frontHair')&&playing?Math.sin(t*1.1+(key==='frontHair'?1:0))*0.008:0;ctx.translate(master.naturalWidth/2,master.naturalHeight/2);ctx.rotate(sway);ctx.translate(-master.naturalWidth/2,-master.naturalHeight/2);ctx.drawImage(item.img,0,0);ctx.restore()}
-  ctx.restore();
-  if(settings.light>0){const g=ctx.createRadialGradient(w*.35+px*.5,h*.23+py*.5,5,w*.5,h*.48,Math.max(w,h)*.75);g.addColorStop(0,'rgba(255,224,174,'+(settings.light/100*.10)+')');g.addColorStop(.55,'rgba(116,151,220,'+(settings.light/100*.025)+')');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
-  if(guide){ctx.strokeStyle='rgba(224,190,130,.45)';ctx.setLineDash([5,6]);ctx.strokeRect((w-dw)/2+px,(h-dh)/2+py,dw,dh);ctx.setLineDash([])}
- }else{
-  ctx.fillStyle='#e8c990';ctx.textAlign='center';ctx.font='15px system-ui';ctx.fillText('Elara master image not found',w/2,h/2-8);ctx.font='11px system-ui';ctx.fillStyle='#aaa7b4';ctx.fillText('Check elara_master.png in the repository root',w/2,h/2+18)
- }
+
+<script type="module">
+import { ElaraRig } from './elara-rig.js';
+
+const $ = id => document.getElementById(id);
+const canvas = $('preview');
+const status = message => {
+  $('status').textContent = message;
+  $('status').classList.toggle('good', /VALIDATED|READY/.test(message));
+};
+let userPaused = false;
+let guideVisible = false;
+let rig;
+
+const expressionNames = [
+  'Aloof','Serene','Playful','Joyful','Embarrassed',
+  'Pouty','Cold Glance','Fierce','Shy'
+];
+
+function updateReadiness(state) {
+  $('layerState').textContent = state.loaded + '/' + state.expected + (state.ready ? ' READY' : ' VALID');
+  $('layerState').style.color = state.ready ? 'var(--good)' : 'var(--gold)';
+  document.querySelectorAll('[data-expression]').forEach(button => {
+    button.disabled = !state.ready;
+  });
+  $('idle').disabled = !state.ready;
 }
-function loop(now){draw(now);requestAnimationFrame(loop)}
-function setSlider(id,key){$(id).addEventListener('input',e=>{settings[key]=Number(e.target.value);$(id+'Out').textContent=e.target.value+'%';draw(performance.now())})}
-setSlider('depth','depth');setSlider('breath','breath');setSlider('light','light');
-$('idle').onclick=()=>{playing=!playing;$('idle').textContent=playing?'Ⅱ Pause idle':'▶ Play idle';if(playing)t0=performance.now()};
-$('recenter').onclick=()=>{target={x:0,y:0};status('VIEW RECENTERED')};
-$('reset').onclick=()=>{settings={depth:35,breath:35,light:45};for(const [id,key] of [['depth','depth'],['breath','breath'],['light','light']]){$(id).value=settings[key];$(id+'Out').textContent=settings[key]+'%'}target={x:0,y:0};playing=true;$('idle').textContent='Ⅱ Pause idle';status('STUDIO SETTINGS RESET')};
-$('full').onclick=()=>{target={x:0,y:0};draw(performance.now());status('CHARACTER FIT TO VIEWPORT')};
-$('toggleGuide').onclick=()=>{guide=!guide;$('toggleGuide').textContent=guide?'Hide rig guide':'Show rig guide';draw(performance.now())};
-canvas.addEventListener('pointermove',e=>{const r=canvas.getBoundingClientRect();target.x=((e.clientX-r.left)/r.width-.5)*2;target.y=((e.clientY-r.top)/r.height-.5)*2});
-canvas.addEventListener('pointerleave',()=>{target={x:0,y:0}});
-$('expressions').innerHTML=expressions.map(n=>'<button class="chip" type="button">'+n+'</button>').join('');
-$('expressions').addEventListener('click',e=>{if(e.target.tagName==='BUTTON')status(e.target.textContent.toUpperCase()+' · A CLEAN FEATURE LAYER IS REQUIRED BEFORE THIS EXPRESSION CAN BE APPLIED')});
-$('layers').innerHTML=slots.map(([key,label])=>'<div class="layer"><span>'+label+'</span><input type="file" accept="image/png,image/webp" data-slot="'+key+'"></div>').join('');
-$('layers').addEventListener('change',e=>{
- const key=e.target.dataset.slot,file=e.target.files&&e.target.files[0];if(!key||!file)return;
- const url=URL.createObjectURL(file),img=new Image();
- img.onload=()=>{if(img.naturalWidth!==1024||img.naturalHeight!==1536){URL.revokeObjectURL(url);status('REJECTED '+file.name+' · EXPECTED 1024 × 1536 FULL-CANVAS PNG');return}
- const old=layers.get(key);if(old)URL.revokeObjectURL(old.url);layers.set(key,{img,url,visible:true});status(labelFor(key)+' LOADED · '+img.naturalWidth+' × '+img.naturalHeight);draw(performance.now())
- };
- img.onerror=()=>{URL.revokeObjectURL(url);status('COULD NOT READ '+file.name)};img.src=url;
+
+function buildExpressions() {
+  const host = $('expressions');
+  expressionNames.forEach(name => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chip';
+    button.textContent = name;
+    button.dataset.expression = name.toLowerCase();
+    button.disabled = true;
+    host.appendChild(button);
+  });
+}
+
+function buildLayerInputs() {
+  const host = $('layers');
+  rig.definitions.forEach(def => {
+    const row = document.createElement('div');
+    row.className = 'layer';
+    const label = document.createElement('label');
+    label.textContent = def.label;
+    label.htmlFor = 'layer-' + def.key;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/webp';
+    input.id = 'layer-' + def.key;
+    input.dataset.slot = def.key;
+    label.htmlFor = input.id;
+    row.append(label, input);
+    host.appendChild(row);
+  });
+}
+
+function setSlider(id, outputId, onValue) {
+  const slider = $(id);
+  const output = $(outputId);
+  slider.addEventListener('input', () => {
+    output.textContent = slider.value + '%';
+    onValue(Number(slider.value) / 100);
+  });
+}
+
+rig = new ElaraRig(canvas, {
+  onStatus: status,
+  onReadiness: updateReadiness
 });
-function labelFor(key){return slots.find(x=>x[0]===key)?.[1]||key}
-const masterImg=new Image();masterImg.onload=()=>{master=masterImg;status('APPROVED MASTER LOADED · '+master.naturalWidth+' × '+master.naturalHeight+' · LAYERED RIG WAITING FOR VALIDATED CUTOUTS');draw(performance.now())};masterImg.onerror=()=>status('MASTER IMAGE COULD NOT LOAD · CHECK REPOSITORY ROOT PATH');masterImg.src='./elara_master.png';
-if('ResizeObserver'in window)new ResizeObserver(resize).observe(canvas.parentElement);else window.addEventListener('resize',resize);
-resize();requestAnimationFrame(loop);
-})();
+
+buildExpressions();
+buildLayerInputs();
+
+setSlider('depth', 'depthOut', value => rig.setParallax(value));
+setSlider('pulse', 'pulseOut', value => rig.setMotion({ idlePulse: value }));
+setSlider('light', 'lightOut', value => { $('stageLight').style.opacity = String(value); });
+
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+rig.setReducedMotion(motionQuery.matches);
+motionQuery.addEventListener?.('change', event => rig.setReducedMotion(event.matches));
+
+$('idle').addEventListener('click', () => {
+  userPaused = !userPaused;
+  if (userPaused) rig.stop();
+  else rig.start();
+  $('idle').textContent = userPaused ? '▶ Resume idle' : 'Ⅱ Pause idle';
+});
+
+$('recenter').addEventListener('click', () => {
+  rig.setPointer(0, 0);
+  status(rig.layeredReady ? 'VIEW RECENTERED' : 'MASTER PREVIEW RECENTERED · LAYERED RIG NOT READY');
+});
+
+$('reset').addEventListener('click', () => {
+  $('depth').value = 35; $('depthOut').textContent = '35%'; rig.setParallax(.35);
+  $('pulse').value = 25; $('pulseOut').textContent = '25%'; rig.setMotion({ idlePulse: .25 });
+  $('light').value = 45; $('lightOut').textContent = '45%'; $('stageLight').style.opacity = '.45';
+  rig.setPointer(0, 0);
+  userPaused = false;
+  if (rig.layeredReady) rig.start();
+  $('idle').textContent = 'Ⅱ Pause idle';
+  status('STUDIO SETTINGS RESET');
+});
+
+$('fit').addEventListener('click', () => {
+  rig.setPointer(0, 0);
+  rig.resize();
+  status('CHARACTER FIT TO VIEWPORT');
+});
+
+$('toggleGuide').addEventListener('click', () => {
+  guideVisible = !guideVisible;
+  $('stageGuide').classList.toggle('visible', guideVisible);
+  $('toggleGuide').textContent = guideVisible ? 'Hide rig guide' : 'Show rig guide';
+});
+
+$('expressions').addEventListener('click', event => {
+  const button = event.target.closest('[data-expression]');
+  if (!button || button.disabled) return;
+  const name = button.dataset.expression;
+  if (!rig.setExpression(name)) return;
+  document.querySelectorAll('[data-expression]').forEach(item => item.classList.toggle('active', item === button));
+  status('EXPRESSION PRESET SELECTED · ' + button.textContent.toUpperCase());
+});
+
+$('layers').addEventListener('change', async event => {
+  const input = event.target;
+  const key = input.dataset.slot;
+  const file = input.files && input.files[0];
+  if (!key || !file) return;
+  status('VALIDATING ' + file.name + '…');
+  const result = await rig.setLayerFile(key, file);
+  if (!result.valid) {
+    status('REJECTED ' + file.name + ' · ' + result.reason);
+    input.value = '';
+    return;
+  }
+  status(file.name + ' ACCEPTED · ' + rig.layers.size + '/9 REGISTERED LAYERS');
+});
+
+const stage = $('stage');
+stage.addEventListener('pointermove', event => {
+  const rect = stage.getBoundingClientRect();
+  rig.setPointer(((event.clientX - rect.left) / rect.width - .5) * 2,
+                 ((event.clientY - rect.top) / rect.height - .5) * 2);
+});
+stage.addEventListener('pointerleave', () => rig.setPointer(0, 0));
+
+const resize = () => rig.resize();
+if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
+else window.addEventListener('resize', resize);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) rig.stop();
+  else if (!userPaused && rig.layeredReady) rig.start();
+});
+
+try {
+  const result = await rig.load();
+  updateReadiness({
+    ready: result.complete,
+    loaded: result.loaded,
+    expected: result.expected,
+    missing: rig.definitions.filter(def => !rig.layers.has(def.key)).map(def => def.file)
+  });
+  if (!result.masterFallback && !result.complete) {
+    status('MASTER IMAGE NOT FOUND · CHECK elara_master.png IN THE REPOSITORY ROOT');
+  }
+} catch (error) {
+  status('STUDIO INITIALIZATION FAILED · ' + error.message);
+}
 </script>
 </body>
 </html>
