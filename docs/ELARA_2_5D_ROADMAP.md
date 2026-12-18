@@ -11,7 +11,7 @@ Build a polished, mobile-first 2.5D character studio for the approved Elara Voss
 - Reconstruction rules: `/docs/ELARA_RECONSTRUCTION_SPEC.md`
 - Source audit: `/docs/ELARA_ARTWORK_SOURCE_AUDIT.md`
 - The studio now imports the shared compositor. It auto-loads the master from the repository and displays it as a static fallback.
-- The compositor validates full-canvas dimensions and transparent alpha before accepting a layer. Expressions and layered animation remain locked until all nine registered layers are present.
+- The compositor checks full-canvas dimensions and transparent alpha before accepting a layer. These checks do not prove visual registration or production readiness. Expressions and layered preview remain locked until all nine files are present.
 - Local layer imports are session-only previews. Production files must be committed under `assets/elara/` before they persist across visits.
 - **No production cutout layers are currently present.** The expression ZIP contains portrait references, not the nine required cutouts. No editable layered source was supplied.
 - The live GitHub Pages build was triggered by the integration merge. A browser/device smoke test is still required before declaring the page visually accepted.
@@ -40,12 +40,12 @@ Acceptance: real alpha channel; no matte/checkerboard; no cropped canvas; no vis
 
 The available master is flattened. Visible pixels can be separated, but occluded pixels cannot be recovered exactly from that file. Any hidden-region reconstruction must be labeled as reconstruction and reviewed before production use.
 
-### Gate 2 — Rig correctness (CODE FOUNDATION MERGED; ASSET VALIDATION PENDING)
+### Gate 2 — Rig correctness (COMPOSITOR FOUNDATION PRESENT; DEFORMABLE RIG NOT YET BUILT)
 - Load layers by stable manifest and report missing/invalid assets.
 - Validate dimensions and alpha before enabling the layered compositor.
 - Render in documented z-order with mutually exclusive eye and mouth states.
 - Add safe blink scheduling, expression selection, pause/reduced-motion behavior, and a flat-master fallback.
-- Add mesh/bone deformation only after source layers, pivots, and overlap regions pass review.
+- Still required: authored 2D meshes, bone hierarchy, pivots, normalized vertex weights, deformation tests, and independent face/hair/body controls.
 
 ### Gate 3 — Animation quality (PARTIAL)
 - Current foundation: blink scheduling, mild global idle pulse, depth-based pointer parallax, and reduced-motion support.
@@ -65,7 +65,7 @@ Aloof, Serene, Playful, Joyful, Embarrassed, Pouty, Cold Glance, Fierce, Shy.
 ## Definition of done
 For the 2.5D studio: a new user can open the GitHub Pages studio on an iPhone without re-uploading the master image; see the approved Elara identity; use nine visually distinct expressions; observe believable, pivot-aware layered motion; pause/reset; and receive honest diagnostics if an asset is missing. No feature may be described as functional unless its underlying assets and behavior are present.
 
-The separate 3D target is not complete until a real authored and rigged GLB, editable source scene, embedded animations/morph targets, and mobile validation capture pass the requirements in `ELARA_VOSS_ASSET_SPEC.md`.
+A 3D character model is not part of this project scope. The 2.5D release requires approved registered artwork and a real deformable 2D mesh rig; the flat compositor alone does not meet the definition of done.
 
 ## Collaboration rules
 - Each workstream uses its own branch listed in `ELARA_WORKSTREAMS.md`.
@@ -74,3 +74,9 @@ The separate 3D target is not complete until a real authored and rigged GLB, edi
 - Commit focused changes with a clear message. Open a pull request into `main`; do not force-push.
 - Include screenshots or a concise test report for UI changes. For asset changes, include dimensions, alpha validation, and a contact sheet.
 - If a required source asset is unavailable, stop and report the missing input rather than inventing or approximating Elara.
+
+
+## 2026-12-18 production correction
+- Studio import is restricted to PNG, matching the production layer contract.
+- Runtime readiness copy now distinguishes automated file checks from visual registration approval.
+- `ELARA_VOSS_ASSET_SPEC.md` now describes the agreed 2.5D workflow; no 3D model is required.
